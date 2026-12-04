@@ -40,11 +40,14 @@ button{cursor:pointer}
 .trip{font-size:15px;font-weight:600;color:var(--sub);margin:0}
 h1{margin:2px 0;font-size:36px;line-height:1.05;font-weight:800;letter-spacing:-.02em;text-wrap:balance}
 .dayline{font-size:15px;font-weight:600;color:var(--sub);margin:0}
-.daynav{display:flex;gap:8px;align-items:center;margin-top:14px}
-.daynav .ib{width:42px;height:42px;flex:none;border-radius:10px}
-.daynav .ib[disabled]{opacity:.3;cursor:default}
+.daynav{display:flex;gap:0;align-items:center;margin-top:14px;margin-bottom:18px;position:relative}
+.daynav .ib{position:absolute;top:50%;margin-top:4px;z-index:1;width:36px;height:36px;flex:none;border-radius:50%;border:0;background:#E6E9EE}
+.daynav .ib:first-child{left:0}.daynav .ib:last-child{right:0}
+.daynav .ib:active{background:#D5DAE1}
+.daynav .ib[disabled]{opacity:1;color:#B4BAC4;cursor:default}
 .chips{display:flex;gap:8px;overflow-x:auto;flex:1;margin:0;padding:2px 10px 4px;-webkit-mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);mask-image:linear-gradient(90deg,transparent,#000 10px,#000 calc(100% - 10px),transparent);scroll-snap-type:x proximity;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
+.daynav .chips{-webkit-mask-image:none;mask-image:none;padding:2px 40px 4px}
 .chip{flex:none;font-size:14px;font-weight:600;border:2px solid var(--ink);background:#fff;border-radius:10px;padding:8px 12px;min-height:42px;scroll-snap-align:start;white-space:nowrap}
 .chip[aria-pressed=true]{background:var(--ink);color:#fff;font-weight:800}
 .chip .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--acc);margin-left:6px;vertical-align:2px}
@@ -96,6 +99,13 @@ h2{font-size:22px;line-height:1.15;margin:14px 0 4px;font-weight:800}
 label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
 input,select,textarea{font-size:16px;width:100%;min-height:46px;border:2px solid #8f97a3;border-radius:10px;padding:8px 10px;background:#fff}
 input:focus,select:focus,textarea:focus{border-color:var(--ink);outline:none}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;display:block;width:100%;max-width:100%;min-width:0;text-align:left;background:#fff;line-height:1.3}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left;margin:0;min-height:1.3em}
+input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{padding:0}
+.row2>div,.filerow>*{min-width:0}
+input,select,textarea{text-align:left}
+input:not([type=checkbox]):not([type=radio]),select{box-sizing:border-box;height:46px;min-height:46px;padding-top:0;padding-bottom:0;line-height:42px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{line-height:42px;min-height:0}
 textarea{min-height:96px;resize:vertical}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .primary{font-size:16px;font-weight:800;min-height:50px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:0 20px}
@@ -108,6 +118,7 @@ textarea{min-height:96px;resize:vertical}
 .tab[aria-current=page]{background:var(--ink);color:#fff;font-weight:800}
 .scrim{position:fixed;inset:0;background:rgba(11,21,48,.5);display:flex;justify-content:center;align-items:flex-end;z-index:10}
 .sheet{background:#fff;width:100%;max-width:480px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom))}
+@media (max-width:600px){.sheet{max-width:none;height:100%;max-height:none;border-radius:0;padding-top:max(18px,env(safe-area-inset-top))}}
 .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;background:#fff;margin:-18px -18px 0;padding:14px 18px 10px;border-bottom:2px solid var(--ink);z-index:1}
 .ibs{display:flex;gap:8px}
 .ib{width:48px;height:48px;display:grid;place-items:center;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;padding:0}
@@ -218,9 +229,9 @@ function days(t){const out=[];if(!okDate(t.start)||!okDate(t.end)||t.end<t.start
 function meta(it){
  const f=it.f||{},p=[];
  if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive)p.push('arrives '+f.arrive)}
- else if(it.type==='stay'){p.push('check-in');const n=+f.nights||0;if(n)p.push(plural(n,'night'))}
+ else if(it.type==='stay'){const n=+f.nights||0;if(n)p.push(plural(n,'night'))}
  else{if(f.area)p.push(f.area);if(f.hours)p.push(f.hours);const du=durTxt(it.time,f.ends);if(du)p.push(du)}
- if(it.notes||(it.comments||[]).length)p.push('notes');
+ 
  const s=p.join(' · ');return s?s.charAt(0).toUpperCase()+s.slice(1):'';
 }
 function card(it,clickable=true){
@@ -317,7 +328,7 @@ function newTripForm(first){
  return `<form data-form="newtrip" id="newTripF"><h2>${first?'Start a trip':'New trip'}</h2><label for="nName">Trip name</label><input id="nName" placeholder="Thailand and Laos"><div class="row2"><div><label for="nStart">Start</label><input id="nStart" type="date" value="${s}" required></div><div><label for="nEnd">End</label><input id="nEnd" type="date" value="${e}" required></div></div>${first?'<div class="btns"><button class="primary" type="submit">Create trip</button></div>':''}</form>`;
 }
 function welcome(){
- return header(null,'Plan your trip day by day','Stays, travel, food, nature, sights and activities in one place')+`</div><main>${newTripForm(true)}<h2>Or look around first</h2><p class="hint">Load a sample trip to see how days, ideas and notes work. You can delete it any time.</p><div class="btns"><button class="ghost" data-act="sample">Load a sample trip</button></div></main>`;
+ return header(null,'Plan your trip day by day','Stays, travel, food, nature, sights and activities in one place')+`</div><main>${newTripForm(true)}<h2 style="margin-top:56px">Or look around first</h2><p class="hint">Load a sample trip to see how days, ideas and notes work. You can delete it any time.</p><div class="btns"><button class="ghost" data-act="sample">Load a sample trip</button></div></main>`;
 }
 
 function editor(){
