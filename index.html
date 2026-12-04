@@ -93,7 +93,9 @@ body.nosel{-webkit-user-select:none;user-select:none;cursor:grabbing}
 .pickdays{display:flex;flex-wrap:wrap;gap:8px}
 .ib.plan.on{background:var(--accd);border-color:var(--accd)}
 .paste{display:flex;gap:8px}
-.paste input{flex:1}
+.paste{align-items:stretch}
+.paste #pasteIn{flex:1}
+.paste .primary{height:50px}
 .hint{font-size:14px;color:var(--sub);margin:0}
 h2{font-size:22px;line-height:1.15;margin:14px 0 4px;font-weight:800}
 label{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
@@ -104,8 +106,8 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
 input[type=date]::-webkit-datetime-edit,input[type=time]::-webkit-datetime-edit{padding:0}
 .row2>div,.filerow>*{min-width:0}
 input,select,textarea{text-align:left}
-input:not([type=checkbox]):not([type=radio]),select{box-sizing:border-box;height:46px;min-height:46px;padding-top:0;padding-bottom:0;line-height:42px}
-input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{line-height:42px;min-height:0}
+input:not([type=checkbox]):not([type=radio]),select{box-sizing:border-box;height:50px;min-height:50px;padding-top:0;padding-bottom:0;line-height:46px}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{line-height:46px;min-height:0}
 textarea{min-height:96px;resize:vertical}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .primary{font-size:16px;font-weight:800;min-height:50px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:0 20px}
@@ -130,6 +132,14 @@ textarea{min-height:96px;resize:vertical}
 .types button{display:flex;align-items:center;gap:6px;border:3px solid transparent;border-radius:999px;padding:7px 12px;font-size:14px;font-weight:800;min-height:44px}
 .types button[aria-pressed=true]{border-color:var(--ink);box-shadow:0 0 0 2px #fff inset}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 32px);font-weight:600}
+.toastwrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 46px);padding:40px 16px;z-index:20;display:flex;justify-content:center;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);animation:yayin .3s ease}
+.toast.yay{position:static;transform:none;background:#9ABC77;border:2px solid #9ABC77;color:#fff;padding:12px 16px;font-weight:400;max-width:100%}
+.toastwrap.vanish{animation:vanish 1.8s ease-in forwards}
+.toastwrap.vanish .toast{animation:poof 1.8s ease-in forwards}
+@keyframes vanish{to{opacity:0}}
+.toast.yay.err{background:#C9433E;border-color:#C9433E}
+@keyframes poof{to{transform:translateY(-10px) scale(1.06);filter:blur(8px);opacity:0;letter-spacing:.06em}}
+@keyframes yayin{from{opacity:0}to{opacity:1}}
 .toast button{background:#fff;color:var(--ink);border:0;border-radius:8px;font-weight:800;min-height:40px;padding:0 12px}
 .filerow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .filerow input{flex:1}
@@ -137,6 +147,7 @@ textarea{min-height:96px;resize:vertical}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
 .box{border:2px solid var(--ink);border-radius:16px;padding:16px;margin-bottom:12px}
 h3{font-size:18px;font-weight:800;margin:18px 0 4px}
+h3.lab{font-size:14px;font-weight:700;margin:12px 0 4px}
 .counts{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
 .cnt{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:14px;font-weight:700}
 .tripbtn{display:flex;justify-content:space-between;gap:10px;align-items:center;width:100%;text-align:left;border:2px solid var(--ink);background:#fff;border-radius:12px;padding:10px 14px;margin-bottom:8px;min-height:56px}
@@ -180,7 +191,7 @@ const MODES=['Bus','Minivan','Train','Flight','Boat','Taxi','Tuk-tuk','Scooter',
 const PLACE=[['area','Area or address'],['hours','Opening hours'],['price','Price']];const SPAN=true;
 const TYPES={
  stay:{label:'Sleeping',fg:'#fff',time:'Check-in',fields:[['depart','Departure','date'],['address','Address'],['booked','Booked','check'],['ref','Booking ref'],['via','Booked via'],['checkout','Check-out','time'],['price','Price']]},
- move:{label:'Travel',fg:'#fff',time:'Departs',fields:[['mode','Mode','select'],['arrive','Arrives','time'],['from','From','place'],['to','To','place'],['price','Price'],['booked','Ticket booked','check'],['ref','Booking ref',null,'booked'],['seat','Seat, platform or gate',null,'booked']]},
+ move:{label:'Travel',fg:'#fff',time:'Departs',fields:[['from','From','place'],['to','To','place'],['mode','Mode','select'],['arriveDay','Arrival day','day'],['arrive','Arrives','time'],['booked','Ticket booked','check'],['ref','Booking ref',null,'booked'],['seat','Seat, platform or gate',null,'booked'],['price','Price',null,'booked']]},
  eat:{label:'Eating',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  nature:{label:'Nature',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  event:{label:'Activity',fg:'#0B1530',time:'Start',span:true,fields:[['area','Area or address'],['ref','Booking ref'],['price','Price'],['ends','End','time','_span']]},
@@ -196,6 +207,7 @@ const pd=s=>{const[y,m,d]=String(s).split('-').map(Number);return new Date(y,(m|
 const addD=(s,n)=>{const d=pd(s);d.setDate(d.getDate()+n);return ymd(d)};
 const okDate=s=>/^\d{4}-\d{2}-\d{2}$/.test(s||'');
 const fmtDay=s=>{const d=pd(s);return WD[d.getDay()]+' '+d.getDate()+' '+MO[d.getMonth()]};
+function fmtRange(s,e){const y1=s.slice(0,4),y2=e.slice(0,4);if(s===e)return fmtDay(s)+' '+y1;if(y1!==y2)return fmtDay(s)+' '+y1+' to '+fmtDay(e)+' '+y2;if(s.slice(5,7)===e.slice(5,7))return fmtShort(s)+' to '+fmtDay(e)+' '+y2;return fmtDay(s)+' to '+fmtDay(e)+' '+y2}
 const fmtShort=s=>{const d=pd(s);return WD[d.getDay()]+' '+d.getDate()};
 const today=()=>ymd(new Date());
 const safeUrl=u=>/^https:\/\//i.test(u||'')?u:'';
@@ -204,14 +216,16 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 
 const S={trips:{},cur:null,tab:'plan',day:null,reorder:false,edit:null,confirmDel:false,status:'Saved on this device',newTrip:false};
 const LS='tripplanner.v1',LP='tripplanner.prefs',LB='tripplanner.backups';
-try{const j=JSON.parse(localStorage.getItem(LS)||'{}');S.trips=j.trips||{}}catch(e){}
+try{const j=JSON.parse(localStorage.getItem(LS)||'{}');S.trips=j.trips||{};S.seq=j.seq||0}catch(e){}
+function numberTrips(){const all=Object.values(S.trips);S.seq=Math.max(S.seq||0,...all.map(x=>+x.no||0));let ch=false;all.filter(x=>!x.no).sort((a,b)=>a.id<b.id?-1:1).forEach(x=>{x.no=++S.seq;ch=true});return ch}
+if(numberTrips())try{localStorage.setItem(LS,JSON.stringify({trips:S.trips,seq:S.seq}))}catch(e){}
 try{const p=JSON.parse(localStorage.getItem(LP)||'{}');S.cur=p.cur||null;S.tab=p.tab||'plan';S.day=p.day||null}catch(e){}
-const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({trips:S.trips}))}catch(e){}};
+const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({trips:S.trips,seq:S.seq||0}))}catch(e){}};
 const savePrefs=()=>{try{localStorage.setItem(LP,JSON.stringify({cur:S.cur,tab:S.tab,day:S.day}))}catch(e){}};
 
 let col=null;const writing={},again={},timers={},pending=new Set();
 function setStatus(t){const prev=S.status;S.status=t;if(t!==prev&&/^(Not synced|Sync stopped|Offline|Your account storage)/.test(t))toast(t)}
-function persist(t){t.updated=Date.now();S.trips[t.id]=t;saveLocal();if(!col)return;pending.add(t.id);clearTimeout(timers[t.id]);setStatus('Saving…');timers[t.id]=setTimeout(()=>write(t.id),500)}
+function persist(t){t.updated=Date.now();S.trips[t.id]=t;numberTrips();saveLocal();if(!col)return;pending.add(t.id);clearTimeout(timers[t.id]);setStatus('Saving…');timers[t.id]=setTimeout(()=>write(t.id),500)}
 async function write(id){
  if(writing[id]){again[id]=true;return}
  writing[id]=true;const t=S.trips[id];
@@ -226,9 +240,10 @@ function removeTrip(id){delete S.trips[id];saveLocal();if(col){pending.add(id);c
 const trips=()=>Object.values(S.trips).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 const cur=()=>S.trips[S.cur]||trips()[0]||null;
 function days(t){const out=[];if(!okDate(t.start)||!okDate(t.end)||t.end<t.start)return out;let d=t.start;while(d<=t.end&&out.length<366){out.push(d);d=addD(d,1)}return out}
+function arrDay(it){const a=it.f&&it.f.arriveDay;return it.type==='move'&&okDate(a)&&okDate(it.day)&&a>it.day?a:''}
 function meta(it){
  const f=it.f||{},p=[];
- if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive)p.push('arrives '+f.arrive)}
+ if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive||arrDay(it))p.push('arrives '+(arrDay(it)?fmtShort(arrDay(it))+' ':'')+(f.arrive||''))}
  else if(it.type==='stay'){const n=+f.nights||0;if(n)p.push(plural(n,'night'))}
  else{if(f.area)p.push(f.area);if(f.hours)p.push(f.hours);const du=durTxt(it.time,f.ends);if(du)p.push(du)}
  
@@ -241,6 +256,15 @@ function card(it,clickable=true){
  const ic=done?SVGI.done:icon(it.type,T.fg);
  const tick=planned&&clickable?`<button class="tick" data-act="tick" data-id="${esc(it.id)}" aria-pressed="${done}" aria-label="${done?'Mark as not done':'Mark as done'}: ${esc(it.title)}">${ic}</button>`:`<span class="tick">${ic}</span>`;
  return `<div class="card t-${it.type}${done?' done':''}${it.skipped&&!done?' skipped':''}" data-id="${esc(it.id)}">${tick}<button class="cmain" ${clickable?`data-act="open" data-id="${esc(it.id)}"`:'tabindex="-1"'}>${body}</button></div>`;
+}
+function arrivalRows(t,day){
+ let h='';
+ for(const it of t.items){
+  if(arrDay(it)!==day)continue;const f=it.f||{};
+  const mt=['Arrival',f.to?placeName(f.to):''].filter(Boolean).join(' · ');
+  h+=`<div class="card t-move"><span class="tick">${icon('move','#fff')}</span><button class="cmain" data-act="open" data-id="${esc(it.id)}"><span class="tm">${esc(f.arrive||'')}</span><span class="tx"><span class="tt">${esc(it.title||'Travel')}</span><span class="mt">${esc(mt)}</span></span>${f.booked?`<span class="tk" role="img" aria-label="Ticket booked" title="Ticket booked">${TICKET}</span>`:''}</button></div>`;
+ }
+ return h;
 }
 function nightRows(t,day){
  let h='';
@@ -281,7 +305,7 @@ function planView(t,ds){
  let h=header(t,fmtDay(d),`Day ${idx+1} of ${ds.length}${d===td?' · today':''}${routeOf(its)}`);
  const prev=idx>0?ds[idx-1]:'',next=idx<ds.length-1?ds[idx+1]:'';
  h+=`<div class="daynav"><button class="ib" data-act="day" data-day="${prev}" aria-label="Previous day" ${prev?'':'disabled'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chips" role="group" aria-label="Days">${ds.map(x=>`<button class="chip" data-act="day" data-day="${x}" aria-pressed="${x===d}">${fmtShort(x)}${x===td?'<span class="dot" aria-label="today"></span>':''}</button>`).join('')}</div><button class="ib" data-act="day" data-day="${next}" aria-label="Next day" ${next?'':'disabled'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div><main>`;
- const nr=nightRows(t,d);h+=nr;
+ const nr=arrivalRows(t,d)+nightRows(t,d);h+=nr;
  if(!its.length&&!nr)h+=`<p class="empty">Nothing planned for ${esc(fmtDay(d))} yet. Add something, or plan one of your ideas.</p>`;
  for(const it of its){
   h+=S.reorder?`<div class="rw">${card(it,false)}<div class="mv"><button data-act="up" data-id="${esc(it.id)}" aria-label="Move ${esc(it.title)} up">↑</button><button data-act="down" data-id="${esc(it.id)}" aria-label="Move ${esc(it.title)} down">↓</button></div></div>`:card(it);
@@ -306,14 +330,14 @@ function ideasView(t,ds){
 function tripView(t,ds){
  const planned=t.items.filter(i=>i.day).length,ideas=t.items.length-planned;
  const counts=ORDER.map(k=>[k,t.items.filter(i=>i.type===k).length]).filter(x=>x[1]);
- let h=`<main style="padding-top:16px"><section class="box" style="position:relative"><button class="ib" style="position:absolute;top:14px;right:14px" data-act="tab" data-tab="plan" aria-label="Open the plan" title="Open the plan">${SVGI.mapview}</button><p class="trip" style="padding-right:60px">Trip #${trips().findIndex(x=>x.id===t.id)+1}</p><h1 style="padding-right:60px">${esc(t.name)}</h1><p class="dayline">${ds.length?esc(fmtDay(ds[0]))+' to '+esc(fmtDay(ds[ds.length-1]))+' · '+plural(ds.length,'day'):'No dates yet'}</p><p class="hint" style="margin-top:6px">${plural(planned,'planned item')} · ${plural(ideas,'idea')}</p>`;
+ let h=`<main style="padding-top:16px"><section class="box" style="position:relative"><button class="ib" style="position:absolute;top:14px;right:14px" data-act="tab" data-tab="plan" aria-label="Open the plan" title="Open the plan">${SVGI.mapview}</button><p class="trip" style="padding-right:60px">Trip #${t.no||''}</p><h1 style="padding-right:60px">${esc(t.name)}</h1><p class="dayline">${ds.length?esc(fmtRange(ds[0],ds[ds.length-1]))+' · '+plural(ds.length,'day'):'No dates yet'}</p><p class="hint" style="margin-top:6px">${plural(planned,'planned item')} · ${plural(ideas,'idea')}</p>`;
  if(counts.length)h+=`<div class="counts">${counts.map(([k,n])=>`<span class="cnt t-${k}">${icon(k,TYPES[k].fg,18)}${n} ${esc(TYPES[k].label.toLowerCase())}</span>`).join('')}</div>`;
  
- h+=`<form data-form="trip" id="tripF"><h3>Details</h3><label for="tName">Trip name</label><input id="tName" value="${esc(t.name)}" required><div class="row2"><div><label for="tStart">Start</label><input id="tStart" type="date" value="${esc(t.start||'')}"></div><div><label for="tEnd">End</label><input id="tEnd" type="date" value="${esc(t.end||'')}"></div></div></form>`;
- h+=`<h3>Update this trip</h3><p class="hint">Export the trip, edit it in a sheet, then pick the file and save. It replaces this trip's items.</p><label for="csvInto" class="sr">CSV file to update this trip</label><div class="filerow"><button class="ib" type="button" data-act="csvone" aria-label="Export this trip as CSV" title="Export this trip as CSV">${SVGI.dl}</button><input id="csvInto" type="file" accept=".csv,text/csv,text/plain"></div>`;
+ h+=`<form data-form="trip" id="tripF"><label for="tName">Trip name</label><input id="tName" value="${esc(t.name)}" required><div class="row2"><div><label for="tStart">Start</label><input id="tStart" type="date" value="${esc(t.start||'')}"></div><div><label for="tEnd">End</label><input id="tEnd" type="date" value="${esc(t.end||'')}"></div></div></form>`;
+ h+=`<h3 class="lab">Update this trip</h3><p class="hint">Export the trip, edit it in a sheet, then pick the file and save. It replaces this trip's items.</p><label for="csvInto" class="sr">CSV file to update this trip</label><div class="filerow"><button class="ib" type="button" data-act="csvone" aria-label="Export this trip as CSV" title="Export this trip as CSV">${SVGI.dl}</button><input id="csvInto" type="file" accept=".csv,text/csv,text/plain"></div>`;
  h+=S.confirmDel?`<p class="hint" style="margin-top:18px">Delete "${esc(t.name)}" and all ${plural(t.items.length,'item')}? This can't be undone.</p><div class="btns"><button class="danger" data-act="deltrip">Delete trip</button><button class="ghost" data-act="canceldel">Keep it</button></div></section>`:`<div class="endrow"><button class="ib del" data-act="askdel" aria-label="Delete this trip" title="Delete this trip">${SVGI.trash}</button><button class="ib save main" type="submit" form="tripF" aria-label="Save trip details" title="Save trip details">${SVGI.check}</button></div></section>`;
  const isPast=x=>okDate(x.end||x.start)&&(x.end||x.start)<today();
- const tripBtn=x=>`<button class="tripbtn" data-act="pick" data-id="${esc(x.id)}" aria-pressed="${x.id===t.id}"${x.id===t.id?' aria-current="true"':''}><span><b>${esc(x.name)}</b><br><small>${okDate(x.start)?esc(fmtDay(x.start))+' to '+esc(fmtDay(x.end||x.start)):'No dates'}</small></span><small>${plural(x.items.length,'item')}</small></button>`;
+ const tripBtn=x=>`<button class="tripbtn" data-act="pick" data-id="${esc(x.id)}" aria-pressed="${x.id===t.id}"${x.id===t.id?' aria-current="true"':''}><span><b>${esc(x.name)}</b><br><small>${okDate(x.start)?esc(fmtRange(x.start,okDate(x.end)&&x.end>=x.start?x.end:x.start)):'No dates'}</small></span><small>${plural(x.items.length,'item')}</small></button>`;
  const others=trips().filter(x=>!isPast(x)),past=trips().filter(x=>isPast(x)).reverse();
  h+=`<section class="box" style="position:relative"><button class="ib save main" style="position:absolute;top:14px;right:14px" data-act="newtrip" aria-label="New trip" title="New trip">${SVGI.plus}</button><h2 style="margin:6px 0 20px;padding-right:60px;min-height:36px">Upcoming trips</h2>`;
  h+=others.length?others.map(tripBtn).join(''):`<p class="hint">No upcoming trips yet.</p>`;
@@ -339,9 +363,9 @@ function editor(){
  if(E.pick&&E.idea)h+=`<div class="pick"><p class="hint" style="margin:12px 0 8px;font-weight:700;color:var(--ink)">Plan on</p><div class="pickdays">${ds.map(x=>`<button type="button" class="chip" data-act="pickday" data-day="${x}" aria-pressed="${x===d.day}">${esc(fmtDay(x))}</button>`).join('')}</div>${d.day?`<button type="button" class="sm" style="margin-top:10px" data-act="pickday" data-day="">Move back to Ideas</button>`:''}</div>`;
  h+=`<div class="types" role="group" aria-label="Type">${ORDER.map(k=>`<button type="button" class="t-${k}" data-act="type" data-type="${k}" aria-pressed="${k===d.type}">${icon(k,TYPES[k].fg,20)}${TYPES[k].label}</button>`).join('')}</div>`;
  h+=`<label for="eTitle">Name</label><input id="eTitle" value="${esc(d.title)}" placeholder="${d.type==='move'?'Minivan to Nong Khiaw':d.type==='stay'?'Riverside bungalows':d.type==='eat'?'Dinner by the river':d.type==='event'?'Lao cooking class':'Pha Daeng viewpoint'}" required>`;
- const dayOpts=`${d.day&&!ds.includes(d.day)?`<option value="${esc(d.day)}" selected>${esc(fmtDay(d.day))} (outside trip)</option>`:''}${dayOptions(ds,d.day,'Ideas (no date yet)')}`;
+ const dayOpts=`${d.day&&!ds.includes(d.day)?`<option value="${esc(d.day)}" selected>${esc(fmtDay(d.day))} (outside trip)</option>`:''}${dayOptions(ds,d.day,'Not scheduled yet')}`;
  const u=safeUrl(d.link);
- const linkH=`<label for="eLink">Link (Google Maps, booking)</label><input id="eLink" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://maps.app.goo.gl/…">${u?`<p class="hint"><a href="${esc(u)}" target="_blank" rel="noopener">Open link</a></p>`:''}`;
+ const linkH=`<label for="eLink">Link</label><input id="eLink" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://maps.app.goo.gl/…">${u?`<p class="hint"><a href="${esc(u)}" target="_blank" rel="noopener">Open link</a></p>`:''}`;
  const notesH=`<label for="eNotes">Notes</label><textarea id="eNotes" placeholder="Tips, what to bring, how to get there">${esc(d.notes||'')}</textarea>`;
  if(d.type==='stay'){
   const f=d.f||{},n=stayNights(d.day,f.depart);
@@ -352,6 +376,16 @@ function editor(){
   h+=`<label for="f_address">Address</label><input id="f_address" value="${esc(f.address||'')}" placeholder="Street, town" autocomplete="off">`+linkH+`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Booked</label>`;
   if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
   h+=notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
+ }
+ if(d.type==='move'){
+  const f=d.f||{},pf=(k,l)=>{const v=f[k]||'',pl=placeLink(v);return `<label for="f_${k}">${l}</label><input id="f_${k}" placeholder="Place name or Google Maps link" autocomplete="off" value="${esc(v)}">${pl?`<p class="hint" style="margin:6px 0 0">${isUrl(v)?esc(placeName(v))+' · ':''}<a href="${esc(pl)}" target="_blank" rel="noopener">Open in Google Maps</a></p>`:''}`};
+  const ad=f.arriveDay&&(!d.day||f.arriveDay>d.day)?f.arriveDay:'';
+  const aOpts=`<option value="">${d.day?esc(fmtDay(d.day)):'Same day'}</option>`+ds.filter(x=>d.day&&x>d.day).map(x=>`<option value="${x}" ${x===ad?'selected':''}>${esc(fmtDay(x))}</option>`).join('');
+  h+=pf('from','From')+pf('to','To')+`<label for="f_mode">Mode</label><select id="f_mode"><option value="">Pick one</option>${MODES.map(m=>`<option ${m===f.mode?'selected':''}>${m}</option>`).join('')}</select>`;
+  h+=`<div class="row2"><div><label for="eDay">Departure day</label><select id="eDay">${dayOpts}</select></div><div><label for="eTime">Departs</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_arriveDay">Arrival day</label><select id="f_arriveDay">${aOpts}</select></div><div><label for="f_arrive">Arrives</label><input id="f_arrive" type="time" value="${esc(f.arrive||'')}"></div></div>`;
+  h+=`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Ticket booked</label>`;
+  if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_seat">Seat, platform or gate</label><input id="f_seat" value="${esc(f.seat||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
+  h+=linkH+notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
  if(T.span)h+=`<label for="eDay">Day</label><select id="eDay">${dayOpts}</select><div class="row2"><div><label for="eTime">Start</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_ends">End (optional)</label><input id="f_ends" type="time" value="${esc((d.f||{}).ends||'')}"></div></div>${durTxt(d.time,(d.f||{}).ends)?`<p class="nights">${esc(durTxt(d.time,(d.f||{}).ends))}</p>`:''}`;
  else h+=`<div class="row2"><div><label for="eDay">Day</label><select id="eDay">${dayOpts}</select></div><div><label for="eTime">${T.time}</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div></div>`;
@@ -379,21 +413,26 @@ function collect(){
  d.title=g('eTitle');d.day=g('eDay')||null;{const tv=g('eTime');if(tv!==undefined)d.time=tv}d.link=g('eLink');d.notes=(document.getElementById('eNotes')||{}).value||'';
  d.f=Object.assign({},d.f||{});
  for(const [k,,ty] of TYPES[d.type].fields){const el=document.getElementById('f_'+k);if(!el)continue;const v=ty==='check'?(el.checked?'yes':''):el.value.trim();if(v)d.f[k]=v;else delete d.f[k]}
+ if(d.type==='move'&&d.f.arriveDay&&(!d.day||d.f.arriveDay<=d.day))delete d.f.arriveDay;
  if(d.type==='stay'){const n=stayNights(d.day,d.f.depart);if(n)d.f.nights=String(n);else delete d.f.nights}
 }
 function durTxt(s,e){if(!/^\d\d:\d\d$/.test(s||'')||!/^\d\d:\d\d$/.test(e||''))return '';let m=(+e.slice(0,2)*60+ +e.slice(3))-(+s.slice(0,2)*60+ +s.slice(3));if(m<=0)m+=1440;const h=Math.floor(m/60),r=m%60;return (h?h+' h':'')+(h&&r?' ':'')+(r?r+' min':'')}
 function stayNights(a1,b1){if(!okDate(a1)||!okDate(b1)||b1<=a1)return 0;return Math.round((pd(b1)-pd(a1))/864e5)}
 function saveDraft(t,msg){
  const d=S.edit.d;if(!d.title){toast('Give it a name first');const el=$('#eTitle');if(el)el.focus();return false}
- const i=t.items.findIndex(x=>x.id===d.id);
+ const i=t.items.findIndex(x=>x.id===d.id);const oldDay=i>-1?t.items[i].day:null;if(i>-1&&d.day&&d.day!==oldDay)msg=planMsg(oldDay,d.day);
  if(i>-1){const old=t.items[i];if(old.day!==d.day){t.items.splice(i,1);t.items.push(d)}else t.items[i]=d}else t.items.push(d);
- persist(t);closeEdit();if(d.day&&S.tab==='plan')S.day=d.day;render();if(msg)toast(msg);return true;
+ persist(t);closeEdit();if(d.day&&S.tab==='plan')S.day=d.day;render();if(msg)toast(msg,false,d.day&&d.day!==oldDay&&i>-1);return true;
 }
 function openEdit(it,isNew){const d=JSON.parse(JSON.stringify(it));if((d.comments||[]).length){d.notes=[d.notes,...d.comments.map(c=>c.text)].filter(Boolean).join('\n');d.comments=[]}if(d.f){for(const k of ['from','to']){if(d.f[k+'Link']){d.f[k]=d.f[k+'Link'];delete d.f[k+'Link']}}}if(d.type==='stay'&&d.f&&!d.f.depart&&okDate(d.day)&&+d.f.nights)d.f.depart=addD(d.day,+d.f.nights);S.edit={d,isNew,idea:!d.day};editor();setTimeout(()=>{const el=document.getElementById('eTitle');if(el&&isNew)el.focus()},30)}
 function closeEdit(){S.edit=null;editor()}
-function toast(msg,undo){
- const el=$('#toast');el.innerHTML=`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button data-act="undo">Undo</button>':''}</div>`;
- clearTimeout(toast.t);toast.t=setTimeout(()=>{el.innerHTML='';S.undo=null},8000);
+function planMsg(oldDay,newDay){return oldDay?'Moved to '+fmtDay(newDay):'Yay! One more item added to your itinerary!'}
+function ok(msg){toast(msg,false,true)}
+function oops(){toast('Oops, something went wrong',false,'err')}
+function toast(msg,undo,yay){
+ if(!undo&&!yay)return;
+ const el=$('#toast');el.innerHTML=yay?`<div class="toastwrap"><div class="toast yay${yay==='err'?' err':''}" role="${yay==='err'?'alert':'status'}"><span>${esc(msg)}</span></div></div>`:`<div class="toast" role="status"><span>${esc(msg)}</span>${undo?'<button data-act="undo">Undo</button>':''}</div>`;
+ clearTimeout(toast.t);clearTimeout(toast.v);if(yay)toast.v=setTimeout(()=>{const w=el.querySelector('.toastwrap');if(w)w.classList.add('vanish')},2000);toast.t=setTimeout(()=>{el.innerHTML='';S.undo=null},yay?3800:4000);
 }
 function parsePaste(s){
  s=String(s||'').trim();if(!s)return null;
@@ -405,7 +444,7 @@ function parsePaste(s){
  if(!title){const m=url.match(/\/place\/([^/@?]+)/);if(m){try{title=decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){title=m[1].replace(/\+/g,' ')}}}
  return {title:title||'Place from Google Maps',link:safeUrl(url)?url:''};
 }
-const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','done','link','notes'];
+const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','done','link','notes'];
 const T2C={stay:'sleeping',move:'travel',eat:'eating',nature:'nature',sight:'sightseeing',event:'activity'};
 const C2T={sleeping:'stay',sleep:'stay',stay:'stay',accommodation:'stay',travel:'move',travelling:'move',transport:'move',move:'move',eating:'eat',eat:'eat',food:'eat',nature:'nature',sightseeing:'sight',sight:'sight',sights:'sight',activity:'event',event:'event',activities:'event'};
 const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price'};
@@ -417,7 +456,7 @@ function toCsv(list){
   if(!its.length)rows.push(COLS.map(c=>c==='trip'?cq(t.name):c==='trip_start'?cq(t.start||''):c==='trip_end'?cq(t.end||''):'').join(','));
   for(const it of its){const f=it.f||{};
    const r={trip:t.name,trip_start:t.start||'',trip_end:t.end||'',date:it.day||'',time:it.time||'',type:T2C[it.type]||it.type,name:it.title||'',area:it.type==='stay'?(f.address||''):(f.area||''),ticket_booked:(it.type==='move'||it.type==='stay')?(f.booked?'yes':'no'):'',link:it.link||'',notes:it.notes||'',done:it.done?'yes':it.skipped?'skipped':''};
-   for(const k in FMAP)r[k]=f[FMAP[k]]||'';r.departure=it.type==='stay'?(f.depart||(okDate(it.day)&&+f.nights?addD(it.day,+f.nights):'')):'';
+   for(const k in FMAP)r[k]=f[FMAP[k]]||'';r.arrival_date=arrDay(it);r.departure=it.type==='stay'?(f.depart||(okDate(it.day)&&+f.nights?addD(it.day,+f.nights):'')):'';
    rows.push(COLS.map(c=>cq(r[c])).join(','));}
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n';
@@ -454,6 +493,7 @@ function importCsv(txt,into){
   if(!type||day===null||time===null){skipped++;continue}
   const f={};for(const k in FMAP)if(o[k])f[FMAP[k]]=o[k];
   if(o.area){if(type==='stay')f.address=o.area;else f.area=o.area}
+  if(type==='move'){const ad=normDate(o.arrival_date);if(ad&&day&&ad>day)f.arriveDay=ad}
   if(type==='stay'){const dp=normDate(o.departure);if(dp)f.depart=dp;else delete f.depart;if(day&&f.depart&&f.depart>day)f.nights=String(Math.round((pd(f.depart)-pd(day))/864e5));else if(day&&+f.nights)f.depart=addD(day,+f.nights)}
   if((type==='move'||type==='stay')&&/^(yes|y|true|1|ano|x)$/i.test(o.ticket_booked||''))f.booked='yes';
   g.items.push({id:nid(),type,day:day||null,time,title:o.name,f,link:o.link||'',notes:o.notes||'',comments:[],done:/^(yes|y|true|1|ano|x)$/i.test(o.done||''),skipped:/^skip/i.test(o.done||'')});
@@ -472,9 +512,9 @@ async function saveCsv(name,txt){
  const done=()=>{try{const m=JSON.parse(localStorage.getItem(LB)||'{}');m[S.cur]=Date.now();localStorage.setItem(LB,JSON.stringify(m))}catch(e){}};
  const blob=new Blob([txt],{type:'text/csv'});
  try{const file=new File([blob],name,{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done();toast('Backup shared');return}}
+  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done();ok('Backup shared');return}}
  catch(e){if(e&&e.name==='AbortError')return}
- const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);done();toast('File saved');
+ const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);done();ok('File saved');
 }
 const fname=s=>String(s||'trip').replace(/[^\p{L}\p{N} ._-]+/gu,'').trim().slice(0,60)||'trip';
 function sample(){
@@ -557,7 +597,7 @@ document.addEventListener('click',e=>{
  if(a==='new'){openEdit({id:nid(),type:'sight',day:b.dataset.day||null,time:'',title:'',f:{},link:'',notes:'',comments:[]},true);return}
  if(a==='close'){closeEdit();return}
  if(a==='calpick'){collect();S.edit.pick=!S.edit.pick;editor();return}
- if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?'Planned on '+fmtDay(S.edit.d.day):'Moved back to Ideas');return}
+ if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
  if(a==='delitem'){const i=t.items.findIndex(x=>x.id===S.edit.d.id);if(i>-1){S.undo={tid:t.id,item:t.items[i],i};t.items.splice(i,1);persist(t)}closeEdit();render();toast('Item deleted',true);return}
  if(a==='undo'){const u=S.undo;const tt=u&&S.trips[u.tid];if(tt){tt.items.splice(Math.min(u.i,tt.items.length),0,u.item);persist(tt);render()}S.undo=null;$('#toast').innerHTML='';return}
@@ -571,28 +611,28 @@ document.addEventListener('click',e=>{
  if(a==='csvone'){saveCsv(fname(t.name)+'.csv',toCsv([t]));return}
  if(a==='csvall'){saveCsv('All trips '+today()+'.csv',toCsv(trips()));return}
  if(a==='csvtpl'){const s=addD(today(),30);const ex={name:'Example trip',start:s,end:addD(s,2),items:[{type:'move',day:s,time:'09:30',title:'Bus to the coast',f:{mode:'Bus',from:'Bangkok',to:'Hua Hin',arrive:'13:00',price:'250 THB',booked:'yes',ref:'AB123'},link:'',notes:''},{type:'stay',day:s,time:'14:00',title:'Beach guesthouse',f:{nights:'2',checkout:'11:00',address:'Hua Hin'},link:'',notes:''},{type:'eat',day:null,time:'',title:'Night market',f:{area:'Hua Hin'},link:'',notes:'Ideas have no date'}]};saveCsv('Travelary template.csv',toCsv([ex]));return}
- if(a==='csvimport'||a==='csvinto'){const inp=$(a==='csvinto'?'#csvInto':'#csvFile');const file=inp&&inp.files&&inp.files[0];if(!file){toast('Choose a .csv file first');return}const into=a==='csvinto'?t.id:null;file.text().then(txt=>{const r=importCsv(txt,into);if(r.err){toast(r.err);return}S.cur=r.last;S.day=null;render();toast((into?'Trip updated: ':'Imported '+plural(r.trips,'trip')+', ')+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>toast('That file could not be read'));return}
- if(a==='copy'){const txt=JSON.stringify(t);const ta=$('#imp');navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(()=>toast('Trip data copied'),()=>{ta.value=txt;ta.select();toast('Select all and copy the data below')}):(ta.value=txt,ta.select(),toast('Select all and copy the data below'));return}
- if(a==='import'){let j;try{j=JSON.parse($('#imp').value)}catch(e){toast("That doesn't look like trip data");return}if(!j||!Array.isArray(j.items)){toast("That doesn't look like trip data");return}
+ if(a==='csvimport'||a==='csvinto'){const inp=$(a==='csvinto'?'#csvInto':'#csvFile');const file=inp&&inp.files&&inp.files[0];if(!file){toast('Choose a .csv file first');return}const into=a==='csvinto'?t.id:null;file.text().then(txt=>{const r=importCsv(txt,into);if(r.err){oops();return}S.cur=r.last;S.day=null;render();ok((into?'Trip updated: ':'Imported '+plural(r.trips,'trip')+', ')+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>oops());return}
+ if(a==='copy'){const txt=JSON.stringify(t);const ta=$('#imp');navigator.clipboard&&navigator.clipboard.writeText?navigator.clipboard.writeText(txt).then(()=>ok('Trip data copied'),()=>{ta.value=txt;ta.select();toast('Select all and copy the data below')}):(ta.value=txt,ta.select(),toast('Select all and copy the data below'));return}
+ if(a==='import'){let j;try{j=JSON.parse($('#imp').value)}catch(e){oops();return}if(!j||!Array.isArray(j.items)){oops();return}
   const nt={id:nid(),name:String(j.name||'Imported trip'),start:okDate(j.start)?j.start:'',end:okDate(j.end)?j.end:'',items:j.items.filter(i=>i&&TYPES[i.type]).map(i=>({id:nid(),type:i.type,day:okDate(i.day)?i.day:null,time:String(i.time||''),title:String(i.title||''),f:typeof i.f==='object'&&i.f?i.f:{},link:String(i.link||''),notes:String(i.notes||''),comments:Array.isArray(i.comments)?i.comments.map(c=>({text:String(c.text||''),when:String(c.when||'')})):[]}))};
-  persist(nt);S.cur=nt.id;S.day=null;render();toast('Trip imported');return}
+  persist(nt);S.cur=nt.id;S.day=null;render();ok('Trip imported');return}
 });
 document.addEventListener('change',e=>{
  const el=e.target;if(S.edit&&TYPES[S.edit.d.type].span&&(el.id==='eTime'||el.id==='f_ends')){collect();editor();const x=document.getElementById(el.id);if(x)x.focus();return}
- if(S.edit&&S.edit.d.type==='stay'&&(el.id==='f_depart'||el.id==='eDay')){collect();editor();const x=document.getElementById(el.id);if(x)x.focus();return}if((el.id==='f_from'||el.id==='f_to')&&S.edit){collect();editor();return}if(el.id==='f_booked'&&S.edit){collect();editor();const c=document.getElementById('f_booked');if(c)c.focus();return}if(el.dataset.act!=='plan'||!el.value)return;
+ if(S.edit&&(S.edit.d.type==='stay'&&(el.id==='f_depart'||el.id==='eDay')||S.edit.d.type==='move'&&el.id==='eDay')){collect();editor();const x=document.getElementById(el.id);if(x)x.focus();return}if((el.id==='f_from'||el.id==='f_to')&&S.edit){collect();editor();return}if(el.id==='f_booked'&&S.edit){collect();editor();const c=document.getElementById('f_booked');if(c)c.focus();return}if(el.dataset.act!=='plan'||!el.value)return;
  const t=cur();const i=t.items.findIndex(x=>x.id===el.dataset.id);if(i<0)return;
- const it=t.items.splice(i,1)[0];it.day=el.value;t.items.push(it);persist(t);render();toast('Planned on '+fmtDay(el.value));
+ const it=t.items.splice(i,1)[0];const oldDay=it.day;it.day=el.value;t.items.push(it);persist(t);render();if(el.value!==oldDay)toast(planMsg(oldDay,el.value),false,true);
 });
 document.addEventListener('submit',e=>{
  const f=e.target.dataset.form;if(!f)return;e.preventDefault();
  const t=cur();
  if(f==='newtrip'){const ff=$('#csvFile'),file=ff&&ff.files&&ff.files[0];
-  if(file){const typed=$('#nName').value.trim(),fs=$('#nStart').value,fe=$('#nEnd').value;file.text().then(txt=>{const r=importCsv(txt,null);if(r.err){toast(r.err);return}const nt=S.trips[r.last];if(nt){let ch=false;if(r.trips===1&&typed){nt.name=typed;ch=true}if(!okDate(nt.start)&&okDate(fs)){nt.start=fs;nt.end=okDate(fe)&&fe>=fs?fe:fs;ch=true}if(ch)persist(nt)}S.cur=r.last;S.day=null;S.tab='plan';S.newTrip=false;render();toast('Created '+plural(r.trips,'trip')+' with '+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>toast('That file could not be read'));return}
+  if(file){const typed=$('#nName').value.trim(),fs=$('#nStart').value,fe=$('#nEnd').value;file.text().then(txt=>{const r=importCsv(txt,null);if(r.err){oops();return}const nt=S.trips[r.last];if(nt){let ch=false;if(r.trips===1&&typed){nt.name=typed;ch=true}if(!okDate(nt.start)&&okDate(fs)){nt.start=fs;nt.end=okDate(fe)&&fe>=fs?fe:fs;ch=true}if(ch)persist(nt)}S.cur=r.last;S.day=null;S.tab='plan';S.newTrip=false;render();ok('Created '+plural(r.trips,'trip')+' with '+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>oops());return}
   const n=$('#nName').value.trim()||'My trip',s=$('#nStart').value,en=$('#nEnd').value;if(!okDate(s)||!okDate(en)||en<s){toast('Pick an end date on or after the start date');return}
   const nt={id:nid(),name:n,start:s,end:en,items:[]};persist(nt);S.cur=nt.id;S.day=s;S.tab='plan';S.newTrip=false;render();return}
  if(f==='trip'){const s=$('#tStart').value,en=$('#tEnd').value;if(s&&en&&en<s){toast('Pick an end date on or after the start date');return}t.name=$('#tName').value.trim()||t.name;t.start=s;t.end=en;persist(t);
   const fi=$('#csvInto'),file=fi&&fi.files&&fi.files[0];
-  if(file){file.text().then(txt=>{const r=importCsv(txt,t.id);if(r.err){render();toast(r.err);return}S.day=null;render();toast('Trip updated: '+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>{render();toast('That file could not be read')});return}
+  if(file){file.text().then(txt=>{const r=importCsv(txt,t.id);if(r.err){render();oops();return}S.day=null;render();ok('Trip updated: '+plural(r.items,'item')+(r.skipped?`. ${r.skipped} rows skipped (check type, date or time)`:''))},()=>{render();oops()});return}
   render();toast('Trip details saved');return}
  if(f==='paste'){const p=parsePaste($('#pasteIn').value);if(!p)return;t.items.push({id:nid(),type:'sight',day:null,time:'',title:p.title,f:{},link:p.link,notes:'',comments:[]});persist(t);render();toast('Idea added');const inp=$('#pasteIn');if(inp)inp.focus();return}
  if(f==='item'){collect();saveDraft(t);return}
