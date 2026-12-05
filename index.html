@@ -34,7 +34,7 @@ body{overflow-x:clip}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--ink);outline-offset:2px}
-.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#fff}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;background:#fff;padding-top:10px}
 @media(min-width:600px){body{background:#eceef1}.app{box-shadow:0 0 0 1px var(--line)}}
 .top{padding:20px 20px 14px;padding-top:max(20px,env(safe-area-inset-top))}
 .trip{font-size:15px;font-weight:600;color:var(--sub);margin:0}
@@ -129,8 +129,8 @@ textarea{min-height:96px;resize:vertical}
 .ib.del{border-color:var(--bad);color:var(--bad)}
 .sh h2{margin:0}
 .types{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
-.types button{display:flex;align-items:center;gap:6px;border:1px solid transparent;border-radius:999px;padding:9px 14px;font-size:14px;font-weight:800;min-height:44px}
-.types button[aria-pressed=true]{border-color:#8f97a3;box-shadow:none}
+.types button{display:flex;align-items:center;gap:6px;border:2px solid transparent;border-radius:999px;padding:8px 13px;font-size:14px;font-weight:800;min-height:44px}
+.types button[aria-pressed=true]{border-color:#8f97a3;box-shadow:0 0 0 2px #fff inset}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:86px;background:var(--ink);color:#fff;border-radius:12px;padding:10px 12px 10px 16px;display:flex;gap:12px;align-items:center;z-index:20;max-width:calc(100% - 32px);font-weight:600}
 .toastwrap{position:fixed;left:0;right:0;top:calc(env(safe-area-inset-top) + 46px);padding:40px 16px;z-index:20;display:flex;justify-content:center;background:rgba(255,255,255,.75);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(180deg,transparent,#000 28%,#000 72%,transparent);animation:yayin .3s ease}
 .toast.yay{position:static;transform:none;background:#9ABC77;border:2px solid #9ABC77;color:#fff;padding:12px 16px;font-weight:400;max-width:100%}
@@ -341,7 +341,7 @@ function tripView(t,ds){
  let h=`<main style="padding-top:16px"><section class="box" style="position:relative"><button class="ib" style="position:absolute;top:14px;right:14px" data-act="tab" data-tab="plan" aria-label="Open the plan" title="Open the plan">${SVGI.mapview}</button><h1 style="padding-right:60px">${esc(t.name)}</h1><p class="dayline">${ds.length?esc(fmtRange(ds[0],ds[ds.length-1]))+' · '+plural(ds.length,'day'):'No dates yet'}</p><p class="hint" style="margin-top:6px">${plural(planned,'planned item')} · ${plural(ideas,'idea')}</p>`;
  if(counts.length)h+=`<div class="counts">${counts.map(([k,n])=>`<span class="cnt t-${k}">${icon(k,TYPES[k].fg,18)}${n} ${esc(TYPES[k].label.toLowerCase())}</span>`).join('')}</div>`;
  
- h+=`<form data-form="trip" id="tripF"><label for="tName">Trip name</label><input id="tName" value="${esc(t.name)}" required><div class="row2"><div><label for="tStart">Start</label><input id="tStart" type="date" value="${esc(t.start||'')}"></div><div><label for="tEnd">End</label><input id="tEnd" type="date" value="${esc(t.end||'')}"></div></div></form>`;
+ h+=`<form data-form="trip" id="tripF"><label for="tName">Trip name</label><input id="tName" value="${esc(t.name)}" required><div class="row2"><div><label for="tStart">Start</label><input id="tStart" type="date" value="${esc(t.start||'')}"></div><div><label for="tEnd">End</label><input id="tEnd" type="date" value="${esc(t.end||'')}" min="${esc(t.start||'')}"></div></div></form>`;
  h+=`<h3 class="lab">Update this trip</h3><p class="hint">Export the trip, edit it in a sheet, then pick the file and save. It replaces this trip's items.</p><label for="csvInto" class="sr">CSV file to update this trip</label><div class="filerow"><button class="ib" type="button" data-act="csvone" aria-label="Export this trip as CSV" title="Export this trip as CSV">${SVGI.dl}</button><input id="csvInto" type="file" accept=".csv,text/csv,text/plain"></div>`;
  h+=S.confirmDel?`<p class="hint" style="margin-top:18px">Delete "${esc(t.name)}" and all ${plural(t.items.length,'item')}? This can't be undone.</p><div class="btns"><button class="danger" data-act="deltrip">Delete trip</button><button class="ghost" data-act="canceldel">Keep it</button></div></section>`:`<div class="endrow"><button class="ib del" data-act="askdel" aria-label="Delete this trip" title="Delete this trip">${SVGI.trash}</button><button class="ib save main" type="submit" form="tripF" aria-label="Save trip details" title="Save trip details">${SVGI.check}</button></div></section>`;
  const isPast=x=>okDate(x.end||x.start)&&(x.end||x.start)<today();
@@ -357,7 +357,7 @@ function tripView(t,ds){
 }
 function newTripForm(first){
  const s=today(),e=addD(s,6);
- return `<form data-form="newtrip" id="newTripF"${first?'':' class="later"'}><h2>${first?'Start a trip':'New trip'}</h2><label for="nName">Trip name</label><input id="nName" placeholder="Thailand and Laos"><div class="row2"><div><label for="nStart">Start</label><input id="nStart" type="date" value="${s}" required></div><div><label for="nEnd">End</label><input id="nEnd" type="date" value="${e}" required></div></div>${first?'<div class="btns"><button class="primary go" type="submit">Create trip</button></div>':''}</form>`;
+ return `<form data-form="newtrip" id="newTripF"${first?'':' class="later"'}><h2>${first?'Start a trip':'New trip'}</h2><label for="nName">Trip name</label><input id="nName" placeholder="Thailand and Laos"><div class="row2"><div><label for="nStart">Start</label><input id="nStart" type="date" value="${s}" required></div><div><label for="nEnd">End</label><input id="nEnd" type="date" value="${e}" min="${s}" required></div></div>${first?'<div class="btns"><button class="primary go" type="submit">Create trip</button></div>':''}</form>`;
 }
 function welcome(){
  return header(null,'Plan your trip day by day','Stays, travel, food, nature, sights and activities in one place')+`</div><main>${newTripForm(true)}<h2 style="margin-top:56px">Or look around first</h2><p class="hint">Load a sample trip to see how days, ideas and notes work. You can delete it any time.</p><div class="btns"><button class="ghost" data-act="sample">Load a sample trip</button></div></main>`;
@@ -395,7 +395,7 @@ function editor(){
   if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_seat">Seat, platform or gate</label><input id="f_seat" value="${esc(f.seat||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
   h+=linkH+notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
- if(T.span)h+=`<label for="eDay">Day</label><select id="eDay">${dayOpts}</select><div class="row2"><div><label for="eTime">Start</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_ends">End (optional)</label><input id="f_ends" type="time" value="${esc((d.f||{}).ends||'')}"></div></div>${durTxt(d.time,(d.f||{}).ends)?`<p class="nights">${esc(durTxt(d.time,(d.f||{}).ends))}</p>`:''}`;
+ if(T.span)h+=`<label for="eDay">Day</label><select id="eDay">${dayOpts}</select><div class="row2"><div><label for="eTime">Start</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_ends">End (optional)</label><input id="f_ends" type="time" value="${esc((d.f||{}).ends||'')}"></div></div><p class="nights" id="durT"${durTxt(d.time,(d.f||{}).ends)?'':' hidden'}>${esc(durTxt(d.time,(d.f||{}).ends))}</p>`;
  else h+=`<div class="row2"><div><label for="eDay">Day</label><select id="eDay">${dayOpts}</select></div><div><label for="eTime">${T.time}</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div></div>`;
  const fs=T.fields;let fh='';
  for(const [k,l,ty,dep] of fs){
@@ -630,7 +630,7 @@ document.addEventListener('click',e=>{
   persist(nt);S.cur=nt.id;S.day=null;render();ok('Trip imported');return}
 });
 document.addEventListener('change',e=>{
- const el=e.target;if(S.edit&&TYPES[S.edit.d.type].span&&(el.id==='eTime'||el.id==='f_ends')){collect();editor();const x=document.getElementById(el.id);if(x)x.focus();return}
+ const el=e.target;if(S.edit&&TYPES[S.edit.d.type].span&&(el.id==='eTime'||el.id==='f_ends')){collect();const p=document.getElementById('durT'),t=durTxt(S.edit.d.time,(S.edit.d.f||{}).ends);if(p){p.textContent=t;p.hidden=!t}return}
  if(S.edit&&(S.edit.d.type==='stay'&&(el.id==='f_depart'||el.id==='eDay')||S.edit.d.type==='move'&&el.id==='eDay')){collect();editor();const x=document.getElementById(el.id);if(x)x.focus();return}if((el.id==='f_from'||el.id==='f_to')&&S.edit){collect();editor();return}if(el.id==='f_booked'&&S.edit){collect();editor();const c=document.getElementById('f_booked');if(c)c.focus();return}if(el.dataset.act!=='plan'||!el.value)return;
  const t=cur();const i=t.items.findIndex(x=>x.id===el.dataset.id);if(i<0)return;
  const it=t.items.splice(i,1)[0];const oldDay=it.day;it.day=el.value;t.items.push(it);persist(t);render();if(el.value!==oldDay)toast(planMsg(oldDay,el.value),false,true);
@@ -654,6 +654,17 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.edit)closeEdit()}
 render();
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 setTimeout(()=>{const t=cur();if(!t||!t.items.length)return;let m={};try{m=JSON.parse(localStorage.getItem(LB)||'{}')}catch(e){}const last=m[t.id]||0,days=Math.floor((Date.now()-last)/864e5);if(!last||days>=4)toast(last?`Last backup ${days} days ago. Export it in the Trip tab.`:'No backup yet. Export this trip in the Trip tab.')},1500);
+// End can't be before start: trip end dates get a minimum, empty end times open at the start time
+document.addEventListener('change',e=>{const m={nStart:'nEnd',tStart:'tEnd'}[e.target.id];if(!m)return;const en=document.getElementById(m),s=e.target.value;if(!en)return;en.min=s;if(s&&en.value&&en.value<s)en.value=s},true);
+document.addEventListener('focusin',e=>{const el=e.target;if(el.value)return;let s='';
+ if(el.id==='f_ends')s=(document.getElementById('eTime')||{}).value||'';
+ else if(el.id==='f_arrive'){const ad=document.getElementById('f_arriveDay');if(!ad||!ad.value)s=(document.getElementById('eTime')||{}).value||''}
+ if(s){el.value=s;el.dataset.pre=s}});
+document.addEventListener('change',e=>{delete e.target.dataset.pre},true);
+document.addEventListener('focusout',e=>{const el=e.target;if(el.dataset&&el.dataset.pre){if(el.value===el.dataset.pre)el.value='';delete el.dataset.pre}});
+// iOS "Reset" in a time picker goes back to the field's default value, so make that default empty
+function emptyDefaults(root){root.querySelectorAll('input[type=time]').forEach(el=>{if(el.defaultValue){const v=el.value;el.defaultValue='';el.value=v}})}
+emptyDefaults(document);new MutationObserver(()=>emptyDefaults(document)).observe(document.body,{childList:true,subtree:true});
 if('serviceWorker' in navigator&&location.protocol!=='file:'){navigator.serviceWorker.register('sw.js').catch(()=>{});let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;location.reload()})}
 }
 </script>
