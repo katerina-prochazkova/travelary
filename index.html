@@ -66,11 +66,11 @@ button.tick:active{transform:scale(.92)}
 .card.done .tt{text-decoration:line-through;text-decoration-thickness:2px}
 .card.done .mt,.card.done .tm{color:var(--sub)}
 .card svg{flex:none}
-.tm{font-size:17px;font-weight:800;min-width:50px;flex:none;font-variant-numeric:tabular-nums}
-.te{display:block;font-size:14px;font-weight:700;opacity:1}
+.tm{font-size:17px;font-weight:600;min-width:50px;flex:none;font-variant-numeric:tabular-nums}
+.te{display:block;font-size:14px;font-weight:600;opacity:1}
 .tx{display:flex;flex-direction:column;gap:1px;flex:1}
-.tt{font-size:17px;font-weight:700;overflow-wrap:anywhere}
-.mt{font-size:15px;font-weight:600;overflow-wrap:anywhere}
+.tt{font-size:17px;font-weight:600;overflow-wrap:anywhere}
+.mt{font-size:15px;font-weight:400;overflow-wrap:anywhere}
 .t-stay{background:#3E7C9E;color:#fff;--c:#3E7C9E}.t-move{background:#5D758E;color:#fff;--c:#5D758E}.t-eat{background:#E7514B;color:#0B1530;--c:#C9433E}.t-nature{background:#9ABC77;color:#0B1530;--c:#5E8A3C}.t-sight{background:#F2C865;color:#0B1530;--c:#9A7414}.t-event{background:#EB993F;color:#0B1530;--c:#9A5E14}.t-shop{background:#EB8957;color:#0B1530;--c:#A8551F}
 .tk{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#5D758E}
 .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:14px 0 2px;min-height:44px;cursor:pointer}
@@ -271,7 +271,7 @@ function meta(it){
 function card(it,clickable=true){
  const T=TYPES[it.type],done=!!it.done,planned=!!it.day,skip=!!it.skipped&&!done;
  const tm=`<span class="tm">${esc(it.time||'')}${T.span&&it.f&&it.f.ends?`<small class="te">${esc(it.f.ends)}</small>`:''}</span>`;
- const body=`${tm}<span class="tx"><span class="tt">${esc(it.title||'Untitled')}</span>${meta(it)?`<span class="mt">${esc(meta(it))}</span>`:''}</span>${it.type==='move'&&it.f&&it.f.booked?`<span class="tk" role="img" aria-label="Ticket booked" title="Ticket booked">${TICKET}</span>`:''}${it.type==='stay'&&it.f&&it.f.booked?`<span class="tk" style="color:#3E7C9E" role="img" aria-label="Stay booked" title="Stay booked">${SVGI.check}</span>`:''}`;
+ const body=`${planned?tm:''}<span class="tx"><span class="tt">${esc(it.title||'Untitled')}</span>${meta(it)?`<span class="mt">${esc(meta(it))}</span>`:''}</span>${it.type==='move'&&it.f&&it.f.booked?`<span class="tk" role="img" aria-label="Ticket booked" title="Ticket booked">${TICKET}</span>`:''}${it.type==='stay'&&it.f&&it.f.booked?`<span class="tk" style="color:#3E7C9E" role="img" aria-label="Stay booked" title="Stay booked">${SVGI.check}</span>`:''}`;
  const ic=done?SVGI.done:icon(it.type,T.fg);
  const tick=planned&&clickable?`<button class="tick" data-act="tick" data-id="${esc(it.id)}" aria-pressed="${done}" aria-label="${done?'Mark as not done':'Mark as done'}: ${esc(it.title)}">${ic}</button>`:`<span class="tick">${ic}</span>`;
  return `<div class="card t-${it.type}${done?' done':''}${it.skipped&&!done?' skipped':''}" data-id="${esc(it.id)}">${tick}<button class="cmain" ${clickable?`data-act="open" data-id="${esc(it.id)}"`:'tabindex="-1"'}>${body}</button></div>`;
