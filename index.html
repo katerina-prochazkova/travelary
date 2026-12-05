@@ -109,6 +109,7 @@ input,select,textarea{text-align:left}
 input:not([type=checkbox]):not([type=radio]),select{box-sizing:border-box;height:50px;min-height:50px;padding-top:0;padding-bottom:0;line-height:46px}
 input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{line-height:46px;min-height:0}
 textarea{min-height:96px;resize:vertical}
+textarea.grow{min-height:50px;height:50px;resize:none;overflow:hidden;line-height:1.35;padding:12px 10px;display:block}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
 .primary{font-size:16px;font-weight:800;min-height:50px;border:0;background:var(--ink);color:#fff;border-radius:12px;padding:0 20px}
 .ghost{font-size:16px;font-weight:700;min-height:50px;border:2px solid var(--ink);background:#fff;border-radius:12px;padding:0 18px}
@@ -281,7 +282,7 @@ function arrivalRows(t,day){
  for(const it of t.items){
   if(arrDay(it)!==day)continue;const f=it.f||{};
   const mt=['Arrival',f.to?placeName(f.to):''].filter(Boolean).join(' · ');
-  h+=`<div class="card t-move"><span class="tick">${icon('move','#fff')}</span><button class="cmain" data-act="open" data-id="${esc(it.id)}"><span class="tm">${esc(f.arrive||'')}</span><span class="tx"><span class="tt">${esc(it.title||'Travel')}</span><span class="mt">${esc(mt)}</span></span>${f.booked?`<span class="tk" role="img" aria-label="Ticket booked" title="Ticket booked">${TICKET}</span>`:''}</button></div>`;
+  const dn=(it.nd||[]).includes(day);h+=`<div class="card t-move${dn?' done':''}"><button class="tick" data-act="tickn" data-id="${esc(it.id)}" data-day="${day}" aria-pressed="${dn}" aria-label="${dn?'Mark as not done':'Mark as done'}: ${esc(it.title||'Travel')}, arrival">${dn?SVGI.done:icon('move','#fff')}</button><button class="cmain" data-act="open" data-id="${esc(it.id)}"><span class="tm">${esc(f.arrive||'')}</span><span class="tx"><span class="tt">${esc(it.title||'Travel')}</span><span class="mt">${esc(mt)}</span></span>${f.booked?`<span class="tk" role="img" aria-label="Ticket booked" title="Ticket booked">${TICKET}</span>`:''}</button></div>`;
  }
  return h;
 }
@@ -294,7 +295,7 @@ function nightRows(t,day){
    if(addD(it.day,k)!==day)continue;
    const txt=k<n?`Night ${k+1} of ${n} · ${it.title||'Stay'}`:`Check-out · ${it.title||'Stay'}`;const ntm=k<n?'':((it.f&&it.f.checkout)||'');
    {const out=k>=n,f=it.f||{};const mt=out?'Check-out':`Night ${k+1}/${n}`;
-    h+=`<div class="card t-stay"><span class="tick">${icon('stay','#fff')}</span><button class="cmain" data-act="open" data-id="${esc(it.id)}"><span class="tm">${esc(out?(f.checkout||''):'')}</span><span class="tx"><span class="tt">${esc(it.title||'Stay')}</span><span class="mt">${esc(mt)}</span></span>${f.booked?`<span class="tk" style="color:#3E7C9E" role="img" aria-label="Stay booked" title="Stay booked">${SVGI.check}</span>`:''}</button></div>`}
+    const dn=(it.nd||[]).includes(day);h+=`<div class="card t-stay${dn?' done':''}"><button class="tick" data-act="tickn" data-id="${esc(it.id)}" data-day="${day}" aria-pressed="${dn}" aria-label="${dn?'Mark as not done':'Mark as done'}: ${esc(it.title||'Stay')}, ${esc(mt)}">${dn?SVGI.done:icon('stay','#fff')}</button><button class="cmain" data-act="open" data-id="${esc(it.id)}"><span class="tm">${esc(out?(f.checkout||''):'')}</span><span class="tx"><span class="tt">${esc(it.title||'Stay')}</span><span class="mt">${esc(mt)}</span></span>${f.booked?`<span class="tk" style="color:#3E7C9E" role="img" aria-label="Stay booked" title="Stay booked">${SVGI.check}</span>`:''}</button></div>`}
   }
  }
  return h;
@@ -320,7 +321,7 @@ function planView(t,ds){
  const d=S.day,idx=ds.indexOf(d);
  const its=t.items.filter(i=>i.day===d);
  const td=today();
- let h=header(t,fmtDay(d),`Day ${idx+1} of ${ds.length}${d===td?' · today':''}${routeOf(its)}`);
+ let h=header(t,fmtDay(d),`Day ${idx+1} of ${ds.length}${d===td?' · today':''}${whereOf(t,d)}`);
  const prev=idx>0?ds[idx-1]:'',next=idx<ds.length-1?ds[idx+1]:'';
  h+=`<div class="daynav"><button class="ib" data-act="day" data-day="${prev}" aria-label="Previous day" ${prev?'':'disabled'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><div class="chips" role="group" aria-label="Days">${ds.map(x=>`<button class="chip" data-act="day" data-day="${x}" aria-pressed="${x===d}">${fmtShort(x)}${x===td?'<span class="dot" aria-label="today"></span>':''}</button>`).join('')}</div><button class="ib" data-act="day" data-day="${next}" aria-label="Next day" ${next?'':'disabled'}><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div></div><main>`;
  const nr=arrivalRows(t,d)+nightRows(t,d);h+=nr;
@@ -330,6 +331,19 @@ function planView(t,ds){
  }
  h+=`<button class="add" data-act="new" data-day="${d}">Add to ${esc(fmtShort(d))}</button></main>`;
  return h;
+}
+const NOTCITY=/^(thailand|laos|lao pdr|lao|vietnam|viet nam|cambodia|myanmar|malaysia|czechia|czech republic)$/i;
+function cityOf(s){const parts=String(s||'').split(',').map(x=>x.replace(/\b\d{4,6}\b/g,'').trim()).filter(Boolean);while(parts.length&&NOTCITY.test(parts[parts.length-1]))parts.pop();return parts.length>1?parts[parts.length-1]:''}
+function whereOf(t,d){
+ const its=t.items.filter(i=>i.day===d);
+ const r=routeOf(its);if(r)return r;
+ const ar=t.items.find(i=>arrDay(i)===d&&i.f&&i.f.to);if(ar)return ' · '+placeName(ar.f.to);
+ const mv=t.items.filter(i=>i.type==='move'&&okDate(i.day)&&i.f&&i.f.to&&(arrDay(i)||i.day)<d).sort((x,y)=>((arrDay(y)||y.day)+(y.f.arrive||y.time||'')).localeCompare((arrDay(x)||x.day)+(x.f.arrive||x.time||'')))[0];
+ if(mv)return ' · '+placeName(mv.f.to);
+ const src=[...its,...t.items.filter(i=>i.type==='stay'&&okDate(i.day)&&i.day<d&&addD(i.day,+(i.f&&i.f.nights)||1)>=d)];
+ const cs=src.map(i=>cityOf(i.type==='stay'?(i.f&&i.f.address):(i.f&&i.f.area))).filter(Boolean);
+ if(cs.length){const n={};cs.forEach(c=>{const k=c.toLowerCase();n[k]=n[k]||{c,k:0};n[k].k++});const best=Object.values(n).sort((x,y)=>y.k-x.k)[0];if(best.k>cs.length/2)return ' · '+best.c}
+ return '';
 }
 function routeOf(its){const m=its.find(i=>i.type==='move'&&i.f&&(i.f.from||i.f.to));return m?' · '+(placeName(m.f.from)||'?')+' to '+(placeName(m.f.to)||'?'):''}
 function dayOptions(ds,sel,none){return (none?`<option value="">${none}</option>`:'')+ds.map(x=>`<option value="${x}" ${x===sel?'selected':''}>${esc(fmtDay(x))}</option>`).join('')}
@@ -380,7 +394,7 @@ function editor(){
  let h=`<div class="scrim" data-act="scrim"><form class="sheet" data-form="item" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="sh"><h2 id="edT">${E.isNew?'Add item':'Edit item'}</h2><div class="ibs">${E.isNew?'':`<button type="button" class="ib del" data-act="delitem" aria-label="Delete item" title="Delete">${SVGI.trash}</button>`}${!E.idea&&!E.isNew?`<button type="button" class="ib${d.skipped?' on2':''}" data-act="skip" aria-pressed="${!!d.skipped}" aria-label="${d.skipped?'Undo: it did happen':'Didn\'t happen: keep it here and copy it to Ideas'}" title="${d.skipped?'Undo didn\'t happen':'Didn\'t happen'}">${SVGI.calx}</button>`:''}<button type="submit" class="ib save${E.idea?'':' main'}" aria-label="${E.isNew?'Add item':'Save changes'}" title="${E.isNew?'Add':'Save'}">${SVGI.check}</button>${calBtn}<button type="button" class="ib" data-act="close" aria-label="Close without saving" title="Close">${SVGI.x}</button></div></div>`;
  if(E.pick&&E.idea)h+=`<div class="pick"><p class="hint" style="margin:12px 0 8px;font-weight:700;color:var(--ink)">Plan on</p><div class="pickdays">${ds.map(x=>`<button type="button" class="chip" data-act="pickday" data-day="${x}" aria-pressed="${x===d.day}">${esc(fmtDay(x))}</button>`).join('')}</div>${d.day?`<button type="button" class="sm" style="margin-top:10px" data-act="pickday" data-day="">Move back to Ideas</button>`:''}</div>`;
  h+=`<div class="types" role="group" aria-label="Type">${ORDER.map(k=>`<button type="button" class="t-${k}" data-act="type" data-type="${k}" aria-pressed="${k===d.type}">${icon(k,TYPES[k].fg,20)}${TYPES[k].label}</button>`).join('')}</div>`;
- h+=`<label for="eTitle">Name</label><input id="eTitle" value="${esc(d.title)}" placeholder="${d.type==='move'?'Minivan to Nong Khiaw':d.type==='stay'?'Riverside bungalows':d.type==='eat'?'Dinner by the river':d.type==='event'?'Lao cooking class':d.type==='shop'?'Night market':'Pha Daeng viewpoint'}" required>`;
+ h+=`<label for="eTitle">Name</label><textarea class="grow" rows="1" id="eTitle" placeholder="${d.type==='move'?'Minivan to Nong Khiaw':d.type==='stay'?'Riverside bungalows':d.type==='eat'?'Dinner by the river':d.type==='event'?'Lao cooking class':d.type==='shop'?'Night market':'Pha Daeng viewpoint'}" required>${esc(d.title)}</textarea>`;
  const dayOpts=`${d.day&&!ds.includes(d.day)?`<option value="${esc(d.day)}" selected>${esc(fmtDay(d.day))} (outside trip)</option>`:''}${dayOptions(ds,d.day,'Not scheduled yet')}`;
  const u=safeUrl(d.link);
  const linkH=`<label for="eLink">Link</label><input id="eLink" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://maps.app.goo.gl/…">${u?`<p class="hint"><a href="${esc(u)}" target="_blank" rel="noopener">Open link</a></p>`:''}`;
@@ -391,7 +405,7 @@ function editor(){
   let nt=n?plural(n,'night'):'Nights: pick arrival and departure';
   if(n&&S.tab==='plan'&&okDate(S.day)&&okDate(d.day)){const k=stayNights(d.day,S.day)+(S.day===d.day?0:0);if(S.day>=d.day&&S.day<f.depart)nt=`Night ${(S.day===d.day?0:k)+1}/${n}`;else if(S.day===f.depart)nt=`Check-out day · ${plural(n,'night')}`}
   h+=`<p class="nights">${esc(nt)}</p>`;
-  h+=`<label for="f_address">Address</label><input id="f_address" value="${esc(f.address||'')}" placeholder="Street, town" autocomplete="off">`+linkH+`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Booked</label>`;
+  h+=`<label for="f_address">Address</label><textarea class="grow" rows="1" id="f_address" placeholder="Street, town" autocomplete="off">${esc(f.address||'')}</textarea>`+linkH+`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Booked</label>`;
   if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
   h+=notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
@@ -415,8 +429,9 @@ function editor(){
   if(ty==='check'){fh+=`<label class="chk">${''}<input type="checkbox" id="f_${k}" ${v?'checked':''}>${l}</label>`;continue}
   let inp;
   if(ty==='select')inp=`<select id="f_${k}"><option value="">Pick one</option>${MODES.map(m=>`<option ${m===v?'selected':''}>${m}</option>`).join('')}</select>`;
+  else if(k==='area')inp=`<textarea class="grow" rows="1" id="f_${k}" autocomplete="off">${esc(v)}</textarea>`;
   else inp=`<input id="f_${k}" ${ty&&ty!=='place'?`type="${ty}"`:''} ${ty==='number'?'min="1" max="60" inputmode="numeric"':''} ${ty==='place'?'placeholder="Place name or Google Maps link" autocomplete="off"':''} value="${esc(v)}">`;
-  const wide=ty==='place';
+  const wide=ty==='place'||k==='area';
   const pl=ty==='place'?placeLink(v):'';
   const open=pl?`<p class="hint" style="margin:6px 0 0">${isUrl(v)?esc(placeName(v))+' · ':''}<a href="${esc(pl)}" target="_blank" rel="noopener">Open in Google Maps</a></p>`:'';
   const _x=ty==='url'&&safeUrl(v)?`<p class="hint" style="margin:6px 0 0"><a href="${esc(v)}" target="_blank" rel="noopener">Open in Google Maps</a></p>`:'';
@@ -616,6 +631,7 @@ document.addEventListener('click',e=>{
  if(a==='cancelnew'){S.newTrip=false;render();return}
  if(!t)return;
  if(a==='skip'){collect();const d=S.edit.d;if(d.skipped){d.skipped=false;t.items=t.items.filter(x=>!(x.from===d.id&&!x.day));saveDraft(t,'Marked as planned again');return}d.skipped=true;d.done=false;const copy=JSON.parse(JSON.stringify(d));copy.id=nid();copy.from=d.id;copy.day=null;delete copy.rating;copy.skipped=false;copy.done=false;if(copy.f){delete copy.f.depart;delete copy.f.nights}t.items.push(copy);saveDraft(t,'Marked as didn\'t happen. A copy is in Ideas.');return}
+ if(a==='tickn'){const it=t.items.find(i=>i.id===b.dataset.id),dd=b.dataset.day;if(it){const s=new Set(it.nd||[]);s.has(dd)?s.delete(dd):s.add(dd);it.nd=[...s];if(!it.nd.length)delete it.nd;persist(t);render();const nb=document.querySelector(`[data-act="tickn"][data-id="${CSS.escape(it.id)}"][data-day="${dd}"]`);if(nb)nb.focus()}return}
  if(a==='tick'){const it=t.items.find(i=>i.id===b.dataset.id);if(it){it.done=!it.done;if(it.done)it.skipped=false;persist(t);render();const nb=document.querySelector(`[data-act="tick"][data-id="${CSS.escape(it.id)}"]`);if(nb)nb.focus()}return}
  if(a==='open'){const it=t.items.find(i=>i.id===b.dataset.id);if(it)openEdit(it,false);return}
  if(a==='new'){openEdit({id:nid(),type:'sight',day:b.dataset.day||null,time:'',title:'',f:{},link:'',notes:'',comments:[]},true);return}
@@ -673,6 +689,11 @@ document.addEventListener('focusin',e=>{const el=e.target;if(el.value)return;let
  if(s){el.value=s;el.dataset.pre=s}});
 document.addEventListener('change',e=>{delete e.target.dataset.pre},true);
 document.addEventListener('focusout',e=>{const el=e.target;if(el.dataset&&el.dataset.pre){if(el.value===el.dataset.pre)el.value='';delete el.dataset.pre}});
+// Name and address fields grow to fit their text, without line breaks
+function fit(el){el.style.height='auto';el.style.height=Math.max(50,el.scrollHeight+4)+'px'}
+document.addEventListener('input',e=>{const el=e.target;if(el.classList&&el.classList.contains('grow')){if(/\n/.test(el.value))el.value=el.value.replace(/\s*\n\s*/g,' ');fit(el)}});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('grow'))e.preventDefault()});
+new MutationObserver(()=>document.querySelectorAll('textarea.grow').forEach(fit)).observe(document.body,{childList:true,subtree:true});
 // iOS "Reset" in a time picker goes back to the field's default value, so make that default empty
 function emptyDefaults(root){root.querySelectorAll('input[type=time]').forEach(el=>{if(el.defaultValue){const v=el.value;el.defaultValue='';el.value=v}})}
 emptyDefaults(document);new MutationObserver(()=>emptyDefaults(document)).observe(document.body,{childList:true,subtree:true});
