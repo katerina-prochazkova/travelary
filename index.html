@@ -71,7 +71,7 @@ button.tick:active{transform:scale(.92)}
 .tx{display:flex;flex-direction:column;gap:1px;flex:1}
 .tt{font-size:17px;font-weight:700;overflow-wrap:anywhere}
 .mt{font-size:15px;font-weight:600;overflow-wrap:anywhere}
-.t-stay{background:#3E7C9E;color:#fff;--c:#3E7C9E}.t-move{background:#5D758E;color:#fff;--c:#5D758E}.t-eat{background:#E7514B;color:#0B1530;--c:#C9433E}.t-nature{background:#9ABC77;color:#0B1530;--c:#5E8A3C}.t-sight{background:#F2C865;color:#0B1530;--c:#9A7414}.t-event{background:#EB8957;color:#0B1530;--c:#A8551F}
+.t-stay{background:#3E7C9E;color:#fff;--c:#3E7C9E}.t-move{background:#5D758E;color:#fff;--c:#5D758E}.t-eat{background:#E7514B;color:#0B1530;--c:#C9433E}.t-nature{background:#9ABC77;color:#0B1530;--c:#5E8A3C}.t-sight{background:#F2C865;color:#0B1530;--c:#9A7414}.t-event{background:#EB993F;color:#0B1530;--c:#9A5E14}.t-shop{background:#EB8957;color:#0B1530;--c:#A8551F}
 .tk{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#fff;color:#5D758E}
 .chk{grid-column:1/-1;display:flex;align-items:center;gap:10px;font-size:16px;font-weight:700;margin:14px 0 2px;min-height:44px;cursor:pointer}
 .chk input{width:24px;height:24px;min-height:0;accent-color:#0B1530;margin:0}
@@ -149,6 +149,12 @@ textarea{min-height:96px;resize:vertical}
 .alert p{margin:0 0 16px;color:#3a4458}
 .alert .btns{margin-top:0}
 .alert .btns button{flex:1}
+.lab{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+.stars{display:flex;align-items:center;justify-content:center;gap:0}
+.star{width:36px;height:44px;display:grid;place-items:center;border:0;background:none;padding:0;min-height:0}
+.star svg{width:30px;height:30px}
+.star path{fill:#fff;stroke:#8f97a3;stroke-width:1.8;stroke-linejoin:round}
+.star.on path{fill:#F2C865;stroke:#F2C865}
 .toast button{background:#fff;color:var(--ink);border:0;border-radius:8px;font-weight:800;min-height:40px;padding:0 12px}
 .filerow{display:flex;gap:8px;align-items:center;margin-top:10px}
 .filerow input{flex:1}
@@ -175,6 +181,7 @@ h3.lab{font-size:14px;font-weight:700;margin:12px 0 4px}
 <script>
 {
 const ICON={
+ shop:'<path d="M4.9 8h14.2l1.8 13.4H3.1Z"/><path fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" d="M8.6 10.6V7a3.4 3.4 0 0 1 6.8 0v3.6"/>',
  eat:'<path fill-rule="evenodd" d="M4.6 2.8h1.5v5.6h1.2V2.8h1.5v5.6H10V2.8h1.5v6.6a3.2 3.2 0 0 1-2.5 3.1v8.7H7.1v-8.7a3.2 3.2 0 0 1-2.5-3.1Z"/><path d="M14.4 2.8c2.8 1.9 4.6 5.6 4.6 10.5v1.4l-2.4 2.3v4.2h-2.2Z"/>',
  stay:'<path fill-rule="evenodd" d="M12 2.6 1.6 11.3l1.3 1.6L4.6 11.5v9.3h5.6v-5.6h3.6v5.6h5.6v-9.3l1.7 1.4 1.3-1.6-3.6-3V3.8h-2.6v2.2Z"/>',
  nature:'<path fill-rule="evenodd" d="M1.4 20.8 8.2 10.4c.4-.6 1-.6 1.4 0l2 3.2 3.4-6.6c.4-.7 1.1-.7 1.5 0l6.1 13.8ZM16.6 10.4l2.6 10.4h1L17.2 9.6Z"/><path fill="none" stroke="currentColor" stroke-width="2.1" d="M4.8 13A5.4 5.4 0 1 1 12.6 5.6"/>',
@@ -206,8 +213,9 @@ const TYPES={
  eat:{label:'Eating',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  nature:{label:'Nature',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  event:{label:'Activity',fg:'#0B1530',time:'Start',span:true,fields:[['area','Area or address'],['ref','Booking ref'],['price','Price'],['ends','End','time','_span']]},
+ shop:{label:'Shop',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  sight:{label:'Sightseeing',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]}};
-const ORDER=['stay','move','eat','nature','sight','event'];
+const ORDER=['stay','move','eat','nature','sight','event','shop'];
 const WD=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'],MO=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -249,6 +257,8 @@ function removeTrip(id){delete S.trips[id];saveLocal();if(col){pending.add(id);c
 const trips=()=>Object.values(S.trips).sort((a,b)=>(a.start||'').localeCompare(b.start||''));
 const cur=()=>S.trips[S.cur]||trips()[0]||null;
 function days(t){const out=[];if(!okDate(t.start)||!okDate(t.end)||t.end<t.start)return out;let d=t.start;while(d<=t.end&&out.length<366){out.push(d);d=addD(d,1)}return out}
+const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+function rateH(r){return `<span class="lab" id="rateL">My rating</span><div class="stars" role="radiogroup" aria-labelledby="rateL">${[1,2,3,4,5].map(i=>`<button type="button" class="star${i<=r?' on':''}" role="radio" aria-checked="${i===r}" aria-label="${i} star${i>1?'s':''}" data-act="rate" data-i="${i}">${STAR}</button>`).join('')}</div>`}
 function arrDay(it){const a=it.f&&it.f.arriveDay;return it.type==='move'&&okDate(a)&&okDate(it.day)&&a>it.day?a:''}
 function meta(it){
  const f=it.f||{},p=[];
@@ -370,11 +380,11 @@ function editor(){
  let h=`<div class="scrim" data-act="scrim"><form class="sheet" data-form="item" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="sh"><h2 id="edT">${E.isNew?'Add item':'Edit item'}</h2><div class="ibs">${E.isNew?'':`<button type="button" class="ib del" data-act="delitem" aria-label="Delete item" title="Delete">${SVGI.trash}</button>`}${!E.idea&&!E.isNew?`<button type="button" class="ib${d.skipped?' on2':''}" data-act="skip" aria-pressed="${!!d.skipped}" aria-label="${d.skipped?'Undo: it did happen':'Didn\'t happen: keep it here and copy it to Ideas'}" title="${d.skipped?'Undo didn\'t happen':'Didn\'t happen'}">${SVGI.calx}</button>`:''}<button type="submit" class="ib save${E.idea?'':' main'}" aria-label="${E.isNew?'Add item':'Save changes'}" title="${E.isNew?'Add':'Save'}">${SVGI.check}</button>${calBtn}<button type="button" class="ib" data-act="close" aria-label="Close without saving" title="Close">${SVGI.x}</button></div></div>`;
  if(E.pick&&E.idea)h+=`<div class="pick"><p class="hint" style="margin:12px 0 8px;font-weight:700;color:var(--ink)">Plan on</p><div class="pickdays">${ds.map(x=>`<button type="button" class="chip" data-act="pickday" data-day="${x}" aria-pressed="${x===d.day}">${esc(fmtDay(x))}</button>`).join('')}</div>${d.day?`<button type="button" class="sm" style="margin-top:10px" data-act="pickday" data-day="">Move back to Ideas</button>`:''}</div>`;
  h+=`<div class="types" role="group" aria-label="Type">${ORDER.map(k=>`<button type="button" class="t-${k}" data-act="type" data-type="${k}" aria-pressed="${k===d.type}">${icon(k,TYPES[k].fg,20)}${TYPES[k].label}</button>`).join('')}</div>`;
- h+=`<label for="eTitle">Name</label><input id="eTitle" value="${esc(d.title)}" placeholder="${d.type==='move'?'Minivan to Nong Khiaw':d.type==='stay'?'Riverside bungalows':d.type==='eat'?'Dinner by the river':d.type==='event'?'Lao cooking class':'Pha Daeng viewpoint'}" required>`;
+ h+=`<label for="eTitle">Name</label><input id="eTitle" value="${esc(d.title)}" placeholder="${d.type==='move'?'Minivan to Nong Khiaw':d.type==='stay'?'Riverside bungalows':d.type==='eat'?'Dinner by the river':d.type==='event'?'Lao cooking class':d.type==='shop'?'Night market':'Pha Daeng viewpoint'}" required>`;
  const dayOpts=`${d.day&&!ds.includes(d.day)?`<option value="${esc(d.day)}" selected>${esc(fmtDay(d.day))} (outside trip)</option>`:''}${dayOptions(ds,d.day,'Not scheduled yet')}`;
  const u=safeUrl(d.link);
  const linkH=`<label for="eLink">Link</label><input id="eLink" type="url" inputmode="url" value="${esc(d.link||'')}" placeholder="https://maps.app.goo.gl/…">${u?`<p class="hint"><a href="${esc(u)}" target="_blank" rel="noopener">Open link</a></p>`:''}`;
- const notesH=`<label for="eNotes">Notes</label><textarea id="eNotes" placeholder="Tips, what to bring, how to get there">${esc(d.notes||'')}</textarea>`;
+ const notesH=`<label for="eNotes">Notes</label><textarea id="eNotes" placeholder="Tips, what to bring, how to get there">${esc(d.notes||'')}</textarea>`+(d.day?rateH(+d.rating||0):'');
  if(d.type==='stay'){
   const f=d.f||{},n=stayNights(d.day,f.depart);
   h+=`<div class="row2"><div><label for="eDay">Arrival</label><select id="eDay">${dayOpts}</select></div><div><label for="f_depart">Departure</label><select id="f_depart"><option value="">Pick a day</option>${f.depart&&!ds.includes(f.depart)?`<option value="${esc(f.depart)}" selected>${esc(fmtDay(f.depart))} (outside trip)</option>`:''}${ds.filter(x=>!d.day||x>d.day).map(x=>`<option value="${x}" ${x===f.depart?'selected':''}>${esc(fmtDay(x))}</option>`).join('')}</select></div></div>`;
@@ -455,9 +465,9 @@ function parsePaste(s){
  if(!title){const m=url.match(/\/place\/([^/@?]+)/);if(m){try{title=decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){title=m[1].replace(/\+/g,' ')}}}
  return {title:title||'Place from Google Maps',link:safeUrl(url)?url:''};
 }
-const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','done','link','notes'];
-const T2C={stay:'sleeping',move:'travel',eat:'eating',nature:'nature',sight:'sightseeing',event:'activity'};
-const C2T={sleeping:'stay',sleep:'stay',stay:'stay',accommodation:'stay',travel:'move',travelling:'move',transport:'move',move:'move',eating:'eat',eat:'eat',food:'eat',nature:'nature',sightseeing:'sight',sight:'sight',sights:'sight',activity:'event',event:'event',activities:'event'};
+const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','done','rating','link','notes'];
+const T2C={stay:'sleeping',move:'travel',eat:'eating',nature:'nature',sight:'sightseeing',event:'activity',shop:'shop'};
+const C2T={sleeping:'stay',sleep:'stay',stay:'stay',accommodation:'stay',travel:'move',travelling:'move',transport:'move',move:'move',eating:'eat',eat:'eat',food:'eat',nature:'nature',sightseeing:'sight',sight:'sight',sights:'sight',activity:'event',event:'event',activities:'event',shop:'shop',shopping:'shop'};
 const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price'};
 const cq=v=>{v=String(v??'');return /[",;\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function toCsv(list){
@@ -466,7 +476,7 @@ function toCsv(list){
   const its=[...t.items.filter(i=>i.day),...t.items.filter(i=>!i.day)];
   if(!its.length)rows.push(COLS.map(c=>c==='trip'?cq(t.name):c==='trip_start'?cq(t.start||''):c==='trip_end'?cq(t.end||''):'').join(','));
   for(const it of its){const f=it.f||{};
-   const r={trip:t.name,trip_start:t.start||'',trip_end:t.end||'',date:it.day||'',time:it.time||'',type:T2C[it.type]||it.type,name:it.title||'',area:it.type==='stay'?(f.address||''):(f.area||''),ticket_booked:(it.type==='move'||it.type==='stay')?(f.booked?'yes':'no'):'',link:it.link||'',notes:it.notes||'',done:it.done?'yes':it.skipped?'skipped':''};
+   const r={trip:t.name,trip_start:t.start||'',trip_end:t.end||'',date:it.day||'',time:it.time||'',type:T2C[it.type]||it.type,name:it.title||'',area:it.type==='stay'?(f.address||''):(f.area||''),ticket_booked:(it.type==='move'||it.type==='stay')?(f.booked?'yes':'no'):'',link:it.link||'',notes:it.notes||'',done:it.done?'yes':it.skipped?'skipped':'',rating:it.day&&+it.rating?String(it.rating):''};
    for(const k in FMAP)r[k]=f[FMAP[k]]||'';r.arrival_date=arrDay(it);r.departure=it.type==='stay'?(f.depart||(okDate(it.day)&&+f.nights?addD(it.day,+f.nights):'')):'';
    rows.push(COLS.map(c=>cq(r[c])).join(','));}
  }
@@ -507,7 +517,7 @@ function importCsv(txt,into){
   if(type==='move'){const ad=normDate(o.arrival_date);if(ad&&day&&ad>day)f.arriveDay=ad}
   if(type==='stay'){const dp=normDate(o.departure);if(dp)f.depart=dp;else delete f.depart;if(day&&f.depart&&f.depart>day)f.nights=String(Math.round((pd(f.depart)-pd(day))/864e5));else if(day&&+f.nights)f.depart=addD(day,+f.nights)}
   if((type==='move'||type==='stay')&&/^(yes|y|true|1|ano|x)$/i.test(o.ticket_booked||''))f.booked='yes';
-  g.items.push({id:nid(),type,day:day||null,time,title:o.name,f,link:o.link||'',notes:o.notes||'',comments:[],done:/^(yes|y|true|1|ano|x)$/i.test(o.done||''),skipped:/^skip/i.test(o.done||'')});
+  g.items.push({id:nid(),type,day:day||null,time,title:o.name,f,link:o.link||'',notes:o.notes||'',comments:[],done:/^(yes|y|true|1|ano|x)$/i.test(o.done||''),skipped:/^skip/i.test(o.done||''),...(day&&/^[1-5]$/.test((o.rating||'').trim())?{rating:+o.rating.trim()}:{})});
  }
  let nItems=0,last=null;
  for(const tn of order){const g=groups[tn];
@@ -523,7 +533,7 @@ async function saveCsv(name,txt){
  const done=()=>{try{const m=JSON.parse(localStorage.getItem(LB)||'{}');m[S.cur]=Date.now();localStorage.setItem(LB,JSON.stringify(m))}catch(e){}};
  const blob=new Blob([txt],{type:'text/csv'});
  try{const file=new File([blob],name,{type:'text/csv'});
-  if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done();ok('Backup shared');return}}
+  if(matchMedia('(pointer:coarse)').matches&&navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file],title:name});done();ok('Backup shared');return}}
  catch(e){if(e&&e.name==='AbortError')return}
  const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),4000);done();ok('File saved');
 }
@@ -605,7 +615,7 @@ document.addEventListener('click',e=>{
  if(a==='newtrip'){S.newTrip=true;render();const f=document.getElementById('newTripF');if(f)f.scrollIntoView({behavior:'smooth',block:'start'});return}
  if(a==='cancelnew'){S.newTrip=false;render();return}
  if(!t)return;
- if(a==='skip'){collect();const d=S.edit.d;if(d.skipped){d.skipped=false;t.items=t.items.filter(x=>!(x.from===d.id&&!x.day));saveDraft(t,'Marked as planned again');return}d.skipped=true;d.done=false;const copy=JSON.parse(JSON.stringify(d));copy.id=nid();copy.from=d.id;copy.day=null;copy.skipped=false;copy.done=false;if(copy.f){delete copy.f.depart;delete copy.f.nights}t.items.push(copy);saveDraft(t,'Marked as didn\'t happen. A copy is in Ideas.');return}
+ if(a==='skip'){collect();const d=S.edit.d;if(d.skipped){d.skipped=false;t.items=t.items.filter(x=>!(x.from===d.id&&!x.day));saveDraft(t,'Marked as planned again');return}d.skipped=true;d.done=false;const copy=JSON.parse(JSON.stringify(d));copy.id=nid();copy.from=d.id;copy.day=null;delete copy.rating;copy.skipped=false;copy.done=false;if(copy.f){delete copy.f.depart;delete copy.f.nights}t.items.push(copy);saveDraft(t,'Marked as didn\'t happen. A copy is in Ideas.');return}
  if(a==='tick'){const it=t.items.find(i=>i.id===b.dataset.id);if(it){it.done=!it.done;if(it.done)it.skipped=false;persist(t);render();const nb=document.querySelector(`[data-act="tick"][data-id="${CSS.escape(it.id)}"]`);if(nb)nb.focus()}return}
  if(a==='open'){const it=t.items.find(i=>i.id===b.dataset.id);if(it)openEdit(it,false);return}
  if(a==='new'){openEdit({id:nid(),type:'sight',day:b.dataset.day||null,time:'',title:'',f:{},link:'',notes:'',comments:[]},true);return}
@@ -613,6 +623,7 @@ document.addEventListener('click',e=>{
  if(a==='calpick'){collect();S.edit.pick=!S.edit.pick;editor();return}
  if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
+ if(a==='rate'&&S.edit){const i=+b.dataset.i,r=(+S.edit.d.rating||0)===i?0:i;if(r)S.edit.d.rating=r;else delete S.edit.d.rating;document.querySelectorAll('#sheet .star').forEach(s=>{const k=+s.dataset.i;s.classList.toggle('on',k<=r);s.setAttribute('aria-checked',k===r)});return}
  if(a==='delitem'){const del=()=>{const i=t.items.findIndex(x=>x.id===S.edit.d.id);if(i>-1){S.undo={tid:t.id,item:t.items[i],i};t.items.splice(i,1);persist(t)}closeEdit();render();toast('Item deleted',true)};const old=t.items.find(x=>x.id===S.edit.d.id);if(old&&isBooked(old))ask('Delete this booked item?',`"${old.title||'This item'}" is marked as booked and may hold your booking details.`,'Delete',del);else del();return}
  if(a==='sort'){const d=S.day;const its=t.items.filter(i=>i.day===d).sort((x,y)=>(x.time||'99').localeCompare(y.time||'99'));let k=0;t.items=t.items.map(i=>i.day===d?its[k++]:i);persist(t);render();toast('Sorted by time');return}
  if(a==='reorder'){S.reorder=!S.reorder;render();return}
