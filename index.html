@@ -78,6 +78,14 @@ button.tick:active{transform:scale(.92)}
 .nights{font-size:15px;font-weight:700;margin:8px 0 0;color:var(--sub)}
 .night{display:flex;gap:12px;align-items:center;padding:10px 14px;border:2px solid #3E7C9E;border-radius:14px;background:#fff;text-align:left;width:100%;font-size:15px;font-weight:700;color:var(--ink)}
 .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.seg{display:flex;background:#E6E9EE;border-radius:12px;padding:3px;gap:3px;margin-top:4px}
+.seg button{flex:1;font:inherit;font-size:15px;font-weight:600;border:0;background:none;color:var(--ink);border-radius:9px;min-height:40px;padding:0}
+.seg button[aria-pressed=true]{background:#fff;box-shadow:0 1px 3px rgba(11,21,48,.18)}
+.isec{display:flex;align-items:center;justify-content:space-between;width:100%;font:inherit;background:none;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:14px 2px 6px;margin:4px 0 0;color:var(--ink);min-height:0;text-align:left}
+.isec span{font-size:18px;font-weight:400}
+.isec small{font-size:14px;color:var(--sub);display:flex;align-items:center;gap:6px}
+.isec svg{transition:transform .2s}.isec[aria-expanded=false] svg{transform:rotate(-90deg)}
+.ilist{display:flex;flex-direction:column;gap:8px}
 .swipe{position:relative;border-radius:14px;background:#C2253F;overflow:hidden}
 .swipe .card{position:relative;z-index:1;touch-action:pan-y}
 .swipe .sdel{position:absolute;top:0;right:0;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:600;min-height:0;padding:0}
@@ -241,9 +249,9 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const S={trips:{},cur:null,tab:'plan',day:null,reorder:false,edit:null,confirmDel:false,status:'Saved on this device',newTrip:false};
 const LS='tripplanner.v1',LP='tripplanner.prefs',LB='tripplanner.backups';
 try{const j=JSON.parse(localStorage.getItem(LS)||'{}');S.trips=j.trips||{}}catch(e){}
-try{const p=JSON.parse(localStorage.getItem(LP)||'{}');S.cur=p.cur||null;S.tab=p.tab||'plan';S.day=p.day||null}catch(e){}
+try{const p=JSON.parse(localStorage.getItem(LP)||'{}');S.cur=p.cur||null;S.tab=p.tab||'plan';S.day=p.day||null;S.iview=p.iview||'mine'}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({trips:S.trips}))}catch(e){}};
-const savePrefs=()=>{try{localStorage.setItem(LP,JSON.stringify({cur:S.cur,tab:S.tab,day:S.day}))}catch(e){}};
+const savePrefs=()=>{try{localStorage.setItem(LP,JSON.stringify({cur:S.cur,tab:S.tab,day:S.day,iview:S.iview}))}catch(e){}};
 
 let col=null;const writing={},again={},timers={},pending=new Set();
 function setStatus(t){const prev=S.status;S.status=t;if(t!==prev&&/^(Not synced|Sync stopped|Offline|Your account storage)/.test(t))toast(t)}
@@ -356,8 +364,18 @@ function ideasView(t,ds){
  const out=t.items.filter(i=>i.day&&!ds.includes(i.day));
  let h=header(t,'Ideas','').replace('<div class="top">',`<div class="top" style="position:relative"><button class="ib save main" style="position:absolute;top:max(20px,env(safe-area-inset-top));right:20px" data-act="new" data-day="" aria-label="New idea" title="New idea">${SVGI.plus}</button>`)+`</div><main>`;
  h+=`<form class="paste" data-form="paste"><input id="pasteIn" placeholder="Paste a Google Maps link or a place name" aria-label="Google Maps link or place name" autocomplete="off"><button class="primary" type="submit">Add</button></form>`;
- for(const it of ideas){
-  h+=card(it);
+ h+=`<div class="seg" role="group" aria-label="View"><button data-act="iview" data-v="mine" aria-pressed="${S.iview!=='place'}">My order</button><button data-act="iview" data-v="place" aria-pressed="${S.iview==='place'}">By place</button></div>`;
+ if(S.iview!=='place')for(const it of ideas)h+=card(it);
+ else if(ideas.length){
+  const cityI=i=>cityOf(i.type==='stay'?(i.f&&i.f.address):(i.f&&i.f.area)),g={};
+  ideas.forEach(i=>{const c=cityI(i),k=c.toLowerCase();(g[k]=g[k]||{c,l:[]}).l.push(i)});
+  const route=[];ds.forEach(d=>whereOf(t,d).replace(/^ · /,'').split(' to ').forEach(x=>{x=x.trim().toLowerCase();if(x&&!route.includes(x))route.push(x)}));
+  const big=Object.keys(g).filter(k=>k&&g[k].l.length>=3).sort((x,y)=>((route.indexOf(x)+1)||999)-((route.indexOf(y)+1)||999)||x.localeCompare(y));
+  const other=ideas.filter(i=>!big.includes(cityI(i).toLowerCase()));
+  S.ifold=S.ifold||new Set();
+  for(const [name,list] of [...big.map(k=>[g[k].c,g[k].l]),...(other.length?[['Other',other]]:[])]){const open=!S.ifold.has(name);
+   h+=`<button class="isec" data-act="ifold" data-s="${esc(name)}" aria-expanded="${open}"><span>${esc(name)}</span><small>${list.length} <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></small></button>`;
+   if(open)h+=`<div class="ilist">${list.map(i=>card(i)).join('')}</div>`}
  }
  if(!ideas.length)h+=`<p class="empty">No ideas yet. Paste places you're considering. To plan one, open it and tap the calendar at the top.</p>`;
  if(out.length){h+=`<h2>Outside your trip dates</h2><p class="hint">These items have a day that's no longer part of the trip. Open one to move it.</p>`+out.map(i=>card(i)).join('')}
@@ -595,7 +613,7 @@ document.addEventListener('pointerdown',e=>{
 });
 function startDrag(p){
  if(drag!==p||p.started)return;p.started=true;
- p.cards=dayCards();p.idx=p.cards.indexOf(p.c);if(p.idx<0){drag=null;return}
+ p.cards=dayCards().filter(x=>x.parentNode===p.c.parentNode);p.idx=p.cards.indexOf(p.c);if(p.idx<0){drag=null;return}
  p.tops=p.cards.map(x=>{const r=x.getBoundingClientRect();return {m:r.top+scrollY+r.height/2,h:r.height}});
  p.h=p.tops[p.idx].h+8;p.target=p.idx;
  p.c.classList.add('dragging');document.querySelector('main').classList.add('dnd');document.body.classList.add('nosel');
@@ -626,7 +644,7 @@ function endDrag(){
  if(!drag)return;clearTimeout(drag.timer);const p=drag;drag=null;if(!p.started)return;
  document.body.classList.remove('nosel');S.noClick=true;setTimeout(()=>{S.noClick=false},80);
  if(p.target!==p.idx){const t=cur();const ids=p.cards.map(x=>x.dataset.id);const [m]=ids.splice(p.idx,1);ids.splice(p.target,0,m);
-  const order=ids.map(id=>t.items.find(i=>i.id===id));let k=0;t.items=t.items.map(i=>inList(i)?order[k++]:i);persist(t)}
+  const order=ids.map(id=>t.items.find(i=>i.id===id));const set=new Set(ids);let k=0;t.items=t.items.map(i=>set.has(i.id)?order[k++]:i);persist(t)}
  render();
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
@@ -655,6 +673,8 @@ document.addEventListener('click',e=>{
  if(a==='close'){closeEdit();return}
  if(a==='calpick'){collect();S.edit.pick=!S.edit.pick;editor();return}
  if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
+ if(a==='iview'){S.iview=b.dataset.v;render();return}
+ if(a==='ifold'){S.ifold=S.ifold||new Set();const k=b.dataset.s;S.ifold.has(k)?S.ifold.delete(k):S.ifold.add(k);render();return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
  if(a==='rate'&&S.edit){const i=+b.dataset.i,r=(+S.edit.d.rating||0)===i?0:i;if(r)S.edit.d.rating=r;else delete S.edit.d.rating;document.querySelectorAll('#sheet .star').forEach(s=>{const k=+s.dataset.i;s.classList.toggle('on',k<=r);s.setAttribute('aria-checked',k===r)});return}
  if(a==='delitem'){delItem(t,S.edit.d.id,()=>closeEdit());return}
