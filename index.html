@@ -78,6 +78,10 @@ button.tick:active{transform:scale(.92)}
 .nights{font-size:15px;font-weight:700;margin:8px 0 0;color:var(--sub)}
 .night{display:flex;gap:12px;align-items:center;padding:10px 14px;border:2px solid #3E7C9E;border-radius:14px;background:#fff;text-align:left;width:100%;font-size:15px;font-weight:700;color:var(--ink)}
 .card{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.swipe{position:relative;border-radius:14px;background:#C2253F;overflow:hidden}
+.swipe .card{position:relative;z-index:1;touch-action:pan-y}
+.swipe .sdel{position:absolute;top:0;right:0;bottom:0;width:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;color:#fff;font:inherit;font-size:13px;font-weight:600;min-height:0;padding:0}
+main .card[data-id]{touch-action:pan-y}
 .card.dragging{position:relative;z-index:5;transform-origin:center;box-shadow:0 10px 24px rgba(11,21,48,.35);transition:none}
 .dnd .card:not(.dragging){transition:transform .15s ease}
 body.nosel{-webkit-user-select:none;user-select:none;cursor:grabbing}
@@ -121,7 +125,7 @@ textarea.grow{min-height:50px;height:50px;resize:none;overflow:hidden;line-heigh
 .tab[aria-current=page]{background:var(--ink);color:#fff;font-weight:800}
 .scrim{position:fixed;inset:0;background:rgba(11,21,48,.5);display:flex;justify-content:center;align-items:flex-end;z-index:10}
 .sheet{background:#fff;width:100%;max-width:480px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom))}
-@media (max-width:600px){.sheet{max-width:none;height:100%;max-height:none;border-radius:0;padding-top:max(18px,env(safe-area-inset-top))}}
+@media (max-width:600px){body.editing .app{visibility:hidden}body.editing .scrim{background:#fff}.sheet{max-width:none;height:100%;max-height:none;border-radius:0;padding-top:max(18px,env(safe-area-inset-top))}}
 .sh{display:flex;justify-content:space-between;align-items:center;gap:10px;position:sticky;top:-18px;background:#fff;margin:-18px -18px 0;padding:14px 18px 10px;border-bottom:2px solid var(--ink);z-index:1}
 .ibs{display:flex;gap:8px}
 .ib{width:48px;height:48px;display:grid;place-items:center;border:2px solid var(--ink);background:#fff;color:var(--ink);border-radius:12px;padding:0}
@@ -264,7 +268,7 @@ function arrDay(it){const a=it.f&&it.f.arriveDay;return it.type==='move'&&okDate
 function meta(it){
  const f=it.f||{},p=[];
  if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive||arrDay(it))p.push('arrives '+(arrDay(it)?fmtShort(arrDay(it))+' ':'')+(f.arrive||''))}
- else if(it.type==='stay'){const n=+f.nights||0;if(n)p.push(plural(n,'night'))}
+ else if(it.type==='stay'){const n=+f.nights||0;if(it.day)p.push(n?'Check-in, '+plural(n,'night'):'Check-in');else if(n)p.push(plural(n,'night'))}
  else{if(f.area)p.push(f.area);if(f.hours)p.push(f.hours);const du=durTxt(it.time,f.ends);if(du)p.push(du)}
  
  const s=p.join(' · ');return s?s.charAt(0).toUpperCase()+s.slice(1):'';
@@ -388,7 +392,7 @@ function welcome(){
 }
 
 function editor(){
- const t=cur(),E=S.edit;if(!E){$('#sheet').innerHTML='';return}
+ const t=cur(),E=S.edit;document.body.classList.toggle('editing',!!E);if(!E){$('#sheet').innerHTML='';return}
  const d=E.d,T=TYPES[d.type],ds=days(t);
  const calBtn=E.idea?`<button type="button" class="ib plan${E.pick?' on':''}" data-act="calpick" aria-expanded="${!!E.pick}" aria-label="Plan on a day" title="Plan on a day">${SVGI.cal}</button>`:'';
  let h=`<div class="scrim" data-act="scrim"><form class="sheet" data-form="item" role="dialog" aria-modal="true" aria-labelledby="edT"><div class="sh"><h2 id="edT">${E.isNew?'Add item':'Edit item'}</h2><div class="ibs">${E.isNew?'':`<button type="button" class="ib del" data-act="delitem" aria-label="Delete item" title="Delete">${SVGI.trash}</button>`}${!E.idea&&!E.isNew?`<button type="button" class="ib${d.skipped?' on2':''}" data-act="skip" aria-pressed="${!!d.skipped}" aria-label="${d.skipped?'Undo: it did happen':'Didn\'t happen: keep it here and copy it to Ideas'}" title="${d.skipped?'Undo didn\'t happen':'Didn\'t happen'}">${SVGI.calx}</button>`:''}<button type="submit" class="ib save${E.idea?'':' main'}" aria-label="${E.isNew?'Add item':'Save changes'}" title="${E.isNew?'Add':'Save'}">${SVGI.check}</button>${calBtn}<button type="button" class="ib" data-act="close" aria-label="Close without saving" title="Close">${SVGI.x}</button></div></div>`;
@@ -419,7 +423,7 @@ function editor(){
   if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_seat">Seat, platform or gate</label><input id="f_seat" value="${esc(f.seat||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
   h+=linkH+notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
- if(T.span)h+=`<label for="eDay">Day</label><select id="eDay">${dayOpts}</select><div class="row2"><div><label for="eTime">Start</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_ends">End (optional)</label><input id="f_ends" type="time" value="${esc((d.f||{}).ends||'')}"></div></div><p class="nights" id="durT"${durTxt(d.time,(d.f||{}).ends)?'':' hidden'}>${esc(durTxt(d.time,(d.f||{}).ends))}</p>`;
+ if(T.span)h+=`<label for="eDay">Day</label><select id="eDay">${dayOpts}</select><div class="row2"><div><label for="eTime">Start</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_ends">End (optional)</label><input id="f_ends" type="time" value="${esc((d.f||{}).ends||'')}"></div></div><p class="nights" id="durT"${durTxt(d.time,(d.f||{}).ends)?'':' hidden'}>${esc(durTxt(d.time,(d.f||{}).ends))}</p>`+linkH;
  else h+=`<div class="row2"><div><label for="eDay">Day</label><select id="eDay">${dayOpts}</select></div><div><label for="eTime">${T.time}</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div></div>`;
  const fs=T.fields;let fh='';
  for(const [k,l,ty,dep] of fs){
@@ -438,7 +442,7 @@ function editor(){
   fh+=`<div${wide?' style="grid-column:1/-1"':''}><label for="f_${k}">${l}</label>${inp}${open}</div>`;
  }
  h+=`<div class="row2">${fh}</div>`;
- h+=linkH+notesH+`</form></div>`;
+ h+=(T.span?'':linkH)+notesH+`</form></div>`;
  $('#sheet').innerHTML=h;
 }
 function collect(){
@@ -462,7 +466,8 @@ function openEdit(it,isNew){const d=JSON.parse(JSON.stringify(it));if((d.comment
 function closeEdit(){S.edit=null;editor()}
 function planMsg(oldDay,newDay){return oldDay?'Moved to '+fmtDay(newDay):'Yay! One more item added to your itinerary!'}
 function ok(msg){toast(msg,false,true)}
-function ask(title,text,okLabel,fn){S.ask=fn;$('#modal').innerHTML=`<div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alT"><div><h2 id="alT">${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button class="ghost" data-act="askno">Cancel</button><button class="danger" data-act="askok">${esc(okLabel)}</button></div></div></div>`;const c=$('#modal [data-act=askno]');if(c)c.focus()}
+function delItem(t,id,before,cancel){const del=()=>{const i=t.items.findIndex(x=>x.id===id);if(i>-1){S.undo={tid:t.id,item:t.items[i],i};t.items.splice(i,1);persist(t)}if(before)before();render();toast('Item deleted',true)};const old=t.items.find(x=>x.id===id);if(old&&isBooked(old))ask('Delete this booked item?',`"${old.title||'This item'}" is marked as booked and may hold your booking details.`,'Delete',del,cancel);else del()}
+function ask(title,text,okLabel,fn,no){S.ask=fn;S.askNo=no;$('#modal').innerHTML=`<div class="alert" role="alertdialog" aria-modal="true" aria-labelledby="alT"><div><h2 id="alT">${esc(title)}</h2><p>${esc(text)}</p><div class="btns"><button class="ghost" data-act="askno">Cancel</button><button class="danger" data-act="askok">${esc(okLabel)}</button></div></div></div>`;const c=$('#modal [data-act=askno]');if(c)c.focus()}
 function isBooked(it){const f=it.f||{};return !!(f.booked||f.ref)}
 function oops(){toast('Oops, something went wrong',false,'err')}
 function toast(msg,undo,yay){
@@ -573,9 +578,16 @@ function sample(){
 }
 
 let drag=null;
-const dayCards=()=>{const t=cur();return [...document.querySelectorAll('main .card[data-id]')].filter(x=>{const it=t.items.find(i=>i.id===x.dataset.id);return it&&it.day===S.day})};
+const inList=i=>S.tab==='ideas'?!i.day:i.day===S.day;
+const dayCards=()=>{const t=cur();return [...document.querySelectorAll('main .card[data-id]')].filter(x=>{const it=t.items.find(i=>i.id===x.dataset.id);return it&&inList(it)})};
+let sw=null;
+function unswipe(){const w=document.querySelector('.swipe');if(!w)return;const c=w.querySelector('.card');c.style.transition='transform .2s ease';c.style.transform='';setTimeout(()=>{if(w.parentNode){w.replaceWith(c);c.style.transition=''}},200)}
+function swipeStart(p){clearTimeout(p.timer);document.querySelectorAll('.swipe').forEach(w=>{if(!w.contains(p.c)){const c=w.querySelector('.card');c.style.transform='';w.replaceWith(c)}});
+ let w=p.c.parentNode;if(!w.classList.contains('swipe')){w=document.createElement('div');w.className='swipe';p.c.replaceWith(w);w.appendChild(p.c);w.insertAdjacentHTML('afterbegin',`<button class="sdel" data-act="swdel" data-id="${esc(p.c.dataset.id)}" aria-label="Delete">${SVGI.trash}Delete</button>`)}
+ p.base=new DOMMatrix(getComputedStyle(p.c).transform).m41||0;p.c.style.transition='none';sw=p;drag=null}
 document.addEventListener('pointerdown',e=>{
- if(S.tab!=='plan'||S.reorder||S.edit||e.button>0)return;
+ {const w=e.target.closest('.swipe');if(!w)unswipe();else if(!e.target.closest('.sdel')){unswipe();S.noClick=true;setTimeout(()=>{S.noClick=false},400);return}}
+ if((S.tab!=='plan'&&S.tab!=='ideas')||S.reorder||S.edit||e.button>0)return;
  const c=e.target.closest('main .card[data-id]');if(!c||!dayCards().includes(c))return;
  const p={c,x:e.clientX,y:e.clientY,sy:scrollY,pid:e.pointerId,type:e.pointerType,started:false};
  if(e.pointerType!=='mouse')p.timer=setTimeout(()=>startDrag(p),380);
@@ -599,17 +611,22 @@ function moveDrag(y){
  if(y>innerHeight-100)scrollBy(0,10);else if(y<90)scrollBy(0,-10);
 }
 document.addEventListener('pointermove',e=>{
+ if(sw&&e.pointerId===sw.pid){const dx=Math.min(0,sw.base+e.clientX-sw.x);sw.dx=dx;sw.c.style.transform=`translateX(${dx}px)`;return}
  if(!drag||e.pointerId!==drag.pid)return;
  if(!drag.started){const dx=Math.abs(e.clientX-drag.x),dy=Math.abs(e.clientY-drag.y);
+  if(dx>8&&dx>dy*1.5&&e.clientX<drag.x){swipeStart(drag);return}
   if(drag.type==='mouse'){if(dy>6)startDrag(drag);else return}
   else{if(dx>8||dy>8){clearTimeout(drag.timer);drag=null}return}}
  e.preventDefault();moveDrag(e.clientY);
 });
 function endDrag(){
+ if(sw){const p=sw;sw=null;S.noClick=true;setTimeout(()=>{S.noClick=false},80);const w=p.c.offsetWidth,dx=p.dx||0;p.c.style.transition='transform .2s ease';
+  if(-dx>w*0.5){p.c.style.transform=`translateX(${-w}px)`;setTimeout(()=>delItem(cur(),p.c.dataset.id,null,unswipe),200)}
+  else if(-dx>60)p.c.style.transform='translateX(-88px)';else unswipe();return}
  if(!drag)return;clearTimeout(drag.timer);const p=drag;drag=null;if(!p.started)return;
  document.body.classList.remove('nosel');S.noClick=true;setTimeout(()=>{S.noClick=false},80);
  if(p.target!==p.idx){const t=cur();const ids=p.cards.map(x=>x.dataset.id);const [m]=ids.splice(p.idx,1);ids.splice(p.target,0,m);
-  const order=ids.map(id=>t.items.find(i=>i.id===id));let k=0;t.items=t.items.map(i=>i.day===S.day?order[k++]:i);persist(t)}
+  const order=ids.map(id=>t.items.find(i=>i.id===id));let k=0;t.items=t.items.map(i=>inList(i)?order[k++]:i);persist(t)}
  render();
 }
 document.addEventListener('pointerup',endDrag);document.addEventListener('pointercancel',endDrag);
@@ -619,8 +636,8 @@ document.addEventListener('click',e=>{
  if(S.noClick){e.preventDefault();e.stopPropagation();return}
  const b=e.target.closest('[data-act]');if(!b)return;
  const a=b.dataset.act,t=cur();
- if(a==='askok'){const f=S.ask;S.ask=null;$('#modal').innerHTML='';if(f)f();return}
- if(a==='askno'){S.ask=null;$('#modal').innerHTML='';return}
+ if(a==='askok'){const f=S.ask;S.ask=null;S.askNo=null;$('#modal').innerHTML='';if(f)f();return}
+ if(a==='askno'){const n=S.askNo;S.ask=null;S.askNo=null;$('#modal').innerHTML='';if(n)n();return}
  if(a==='undo'){const u=S.undo;if(u&&u.kind==='trip'){persist(u.trip);S.cur=u.trip.id;S.tab='trip';render()}else if(u&&u.kind==='items'){const tt=S.trips[u.tid];if(tt){tt.items=u.items;persist(tt);render()}}else{const tt=u&&S.trips[u.tid];if(tt){tt.items.splice(Math.min(u.i,tt.items.length),0,u.item);persist(tt);render()}}S.undo=null;$('#toast').innerHTML='';return}
  if(a==='scrim'){if(e.target===b)closeEdit();return}
  if(b.tagName==='SELECT')return;
@@ -640,7 +657,8 @@ document.addEventListener('click',e=>{
  if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
  if(a==='rate'&&S.edit){const i=+b.dataset.i,r=(+S.edit.d.rating||0)===i?0:i;if(r)S.edit.d.rating=r;else delete S.edit.d.rating;document.querySelectorAll('#sheet .star').forEach(s=>{const k=+s.dataset.i;s.classList.toggle('on',k<=r);s.setAttribute('aria-checked',k===r)});return}
- if(a==='delitem'){const del=()=>{const i=t.items.findIndex(x=>x.id===S.edit.d.id);if(i>-1){S.undo={tid:t.id,item:t.items[i],i};t.items.splice(i,1);persist(t)}closeEdit();render();toast('Item deleted',true)};const old=t.items.find(x=>x.id===S.edit.d.id);if(old&&isBooked(old))ask('Delete this booked item?',`"${old.title||'This item'}" is marked as booked and may hold your booking details.`,'Delete',del);else del();return}
+ if(a==='delitem'){delItem(t,S.edit.d.id,()=>closeEdit());return}
+ if(a==='swdel'){delItem(t,b.dataset.id,null,unswipe);return}
  if(a==='sort'){const d=S.day;const its=t.items.filter(i=>i.day===d).sort((x,y)=>(x.time||'99').localeCompare(y.time||'99'));let k=0;t.items=t.items.map(i=>i.day===d?its[k++]:i);persist(t);render();toast('Sorted by time');return}
  if(a==='reorder'){S.reorder=!S.reorder;render();return}
  if(a==='up'||a==='down'){const d=S.day;const idx=t.items.map((x,j)=>x.day===d?j:-1).filter(j=>j>-1);const me=t.items.findIndex(x=>x.id===b.dataset.id);const p=idx.indexOf(me),q=a==='up'?p-1:p+1;if(q<0||q>=idx.length)return;const o=idx[q];[t.items[me],t.items[o]]=[t.items[o],t.items[me]];persist(t);render();const nb=document.querySelector(`[data-act="${a}"][data-id="${CSS.escape(b.dataset.id)}"]`);if(nb)nb.focus();return}
