@@ -222,7 +222,7 @@ function placeLink(v){v=String(v||'').trim();if(!v)return '';if(isUrl(v))return 
 const MODES=['Bus','Minivan','Train','Flight','Boat','Taxi','Tuk-tuk','Scooter','Walk','Other'];
 const PLACE=[['area','Area or address'],['hours','Opening hours'],['price','Price']];const SPAN=true;
 const TYPES={
- stay:{label:'Sleeping',fg:'#fff',time:'Check-in',fields:[['depart','Departure','date'],['address','Address'],['booked','Booked','check'],['ref','Booking ref'],['via','Booked via'],['checkout','Check-out','time'],['price','Price']]},
+ stay:{label:'Sleeping',fg:'#fff',time:'Check-in',fields:[['depart','Departure','date'],['address','Address'],['booked','Booked','check'],['ref','Booking ref'],['via','Booked via'],['checkout','Check-out','time'],['price','Price'],['pay','Payment'],['cancel','Cancellation']]},
  move:{label:'Travel',fg:'#fff',time:'Departs',fields:[['from','From','place'],['to','To','place'],['mode','Mode','select'],['arriveDay','Arrival day','day'],['arrive','Arrives','time'],['booked','Ticket booked','check'],['ref','Booking ref',null,'booked'],['seat','Seat, platform or gate',null,'booked'],['price','Price',null,'booked']]},
  eat:{label:'Eating',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  nature:{label:'Nature',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
@@ -278,7 +278,7 @@ function arrDay(it){const a=it.f&&it.f.arriveDay;return it.type==='move'&&okDate
 function meta(it){
  const f=it.f||{},p=[];
  if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive||arrDay(it))p.push('arrives '+(arrDay(it)?fmtShort(arrDay(it))+' ':'')+(f.arrive||''))}
- else if(it.type==='stay'){const n=+f.nights||0;if(it.day)p.push(n?'Check-in, '+plural(n,'night'):'Check-in');else if(n)p.push(plural(n,'night'))}
+ else if(it.type==='stay'){const n=+f.nights||0;if(it.day)p.push(n?'Check-in, '+plural(n,'night'):'Check-in');if(it.day&&f.booked&&f.pay)p.push(f.pay);else if(n)p.push(plural(n,'night'))}
  else{if(f.area)p.push(f.area);if(f.hours)p.push(f.hours);const du=durTxt(it.time,f.ends);if(du)p.push(du)}
  
  const s=p.join(' · ');return s?s.charAt(0).toUpperCase()+s.slice(1):'';
@@ -440,7 +440,7 @@ function editor(){
   if(n&&S.tab==='plan'&&okDate(S.day)&&okDate(d.day)){const k=stayNights(d.day,S.day)+(S.day===d.day?0:0);if(S.day>=d.day&&S.day<f.depart)nt=`Night ${(S.day===d.day?0:k)+1}/${n}`;else if(S.day===f.depart)nt=`Check-out day · ${plural(n,'night')}`}
   h+=`<p class="nights">${esc(nt)}</p>`;
   h+=`<label for="f_address">Address</label><textarea class="grow" rows="1" id="f_address" placeholder="Street, town" autocomplete="off">${esc(f.address||'')}</textarea>`+linkH+`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Booked</label>`;
-  if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>`;
+  if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div><label for="f_pay">Payment</label><textarea class="grow" rows="1" id="f_pay" placeholder="Paid online, or pay at the property">${esc(f.pay||'')}</textarea><label for="f_cancel">Cancellation</label><textarea class="grow" rows="1" id="f_cancel" placeholder="Free cancellation until…">${esc(f.cancel||'')}</textarea>`;
   h+=notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
  if(d.type==='move'){
@@ -515,10 +515,10 @@ function parsePaste(s){
  if(!title){const m=url.match(/\/place\/([^/@?]+)/);if(m){try{title=decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){title=m[1].replace(/\+/g,' ')}}}
  return {title:title||'Place from Google Maps',link:safeUrl(url)?url:''};
 }
-const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','done','rating','link','notes'];
+const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','payment','cancellation','done','rating','link','notes'];
 const T2C={stay:'sleeping',move:'travel',eat:'eating',nature:'nature',sight:'sightseeing',event:'activity',shop:'shop',todo:'to do'};
 const C2T={sleeping:'stay',sleep:'stay',stay:'stay',accommodation:'stay',travel:'move',travelling:'move',transport:'move',move:'move',eating:'eat',eat:'eat',food:'eat',nature:'nature',sightseeing:'sight',sight:'sight',sights:'sight',activity:'event',event:'event',activities:'event',shop:'shop',shopping:'shop','to do':'todo',todo:'todo',task:'todo'};
-const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price'};
+const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price',payment:'pay',cancellation:'cancel'};
 const cq=v=>{v=String(v??'');return /[",;\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function toCsv(list){
  const rows=[COLS.join(',')];
