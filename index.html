@@ -222,7 +222,7 @@ function placeLink(v){v=String(v||'').trim();if(!v)return '';if(isUrl(v))return 
 const MODES=['Bus','Minivan','Train','Flight','Boat','Taxi','Tuk-tuk','Scooter','Walk','Other'];
 const PLACE=[['area','Area or address'],['hours','Opening hours'],['price','Price']];const SPAN=true;
 const TYPES={
- stay:{label:'Sleeping',fg:'#fff',time:'Check-in',fields:[['depart','Departure','date'],['address','Address'],['booked','Booked','check'],['ref','Booking ref'],['via','Booked via'],['checkout','Check-out','time'],['price','Price'],['pay','Payment'],['cancel','Cancellation']]},
+ stay:{label:'Sleeping',fg:'#fff',time:'Check-in',fields:[['depart','Departure','date'],['address','Address'],['booked','Booked','check'],['ref','Booking ref'],['via','Booked via'],['checkout','Check-out','time'],['price','Price'],['paid','Payment'],['due','Amount to pay'],['cash','Cash only','check'],['pay','Payment details'],['cx','Cancellation'],['until','Free until'],['cancel','Cancellation details']]},
  move:{label:'Travel',fg:'#fff',time:'Departs',fields:[['from','From','place'],['to','To','place'],['mode','Mode','select'],['arriveDay','Arrival day','day'],['arrive','Arrives','time'],['booked','Ticket booked','check'],['ref','Booking ref',null,'booked'],['seat','Seat, platform or gate',null,'booked'],['price','Price',null,'booked']]},
  eat:{label:'Eating',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
  nature:{label:'Nature',fg:'#0B1530',time:'Start',span:true,fields:[...PLACE,['ends','End','time','_span']]},
@@ -251,6 +251,12 @@ const plural=(n,w)=>n+' '+w+(n===1?'':'s');
 const S={trips:{},cur:null,tab:'plan',day:null,reorder:false,edit:null,confirmDel:false,status:'Saved on this device',newTrip:false};
 const LS='tripplanner.v1',LP='tripplanner.prefs',LB='tripplanner.backups';
 try{const j=JSON.parse(localStorage.getItem(LS)||'{}');S.trips=j.trips||{}}catch(e){}
+function guessStay(f){
+ const p=f.pay||'';if(!f.paid&&p){if(/prepaid|paid online|paid by card|already paid/i.test(p))f.paid='pre';else if(/no prepayment|pay at (the )?property|pay on (site|arrival)/i.test(p))f.paid='due';
+  if(f.paid==='due'&&!f.due){const m=p.match(/(?:USD|THB|LAK|EUR|CZK|US\$|\$|฿|€)\s?[\d][\d.,\s]*\d|[\d][\d.,]*\s?(?:USD|THB|LAK|EUR|CZK|kip|baht)\b/i);if(m)f.due=m[0].trim()}}
+ const c=f.cancel||'';if(!f.cx&&c){if(/non-?refundable|no refund|not refundable/i.test(c))f.cx='non';else if(/free cancel/i.test(c)){f.cx='free';const u=c.match(/until\s+(.+?)(?=,\s*(?:then|after)\b|[.;()]|$)/i);if(u&&!f.until)f.until=u[1].trim()}}
+}
+{let ch=false;for(const t of Object.values(S.trips))for(const it of t.items||[])if(it.type==='stay'&&it.f){const b=JSON.stringify(it.f);guessStay(it.f);if(JSON.stringify(it.f)!==b)ch=true}if(ch)try{localStorage.setItem(LS,JSON.stringify({trips:S.trips}))}catch(e){}}
 try{const p=JSON.parse(localStorage.getItem(LP)||'{}');S.cur=p.cur||null;S.tab=p.tab||'plan';S.day=p.day||null;S.iview=p.iview||'mine'}catch(e){}
 const saveLocal=()=>{try{localStorage.setItem(LS,JSON.stringify({trips:S.trips}))}catch(e){}};
 const savePrefs=()=>{try{localStorage.setItem(LP,JSON.stringify({cur:S.cur,tab:S.tab,day:S.day,iview:S.iview}))}catch(e){}};
@@ -273,12 +279,13 @@ const trips=()=>Object.values(S.trips).sort((a,b)=>(a.start||'').localeCompare(b
 const cur=()=>S.trips[S.cur]||trips()[0]||null;
 function days(t){const out=[];if(!okDate(t.start)||!okDate(t.end)||t.end<t.start)return out;let d=t.start;while(d<=t.end&&out.length<366){out.push(d);d=addD(d,1)}return out}
 const STAR='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.8l2.8 5.9 6.4.8-4.7 4.4 1.2 6.4L12 17.2l-5.7 3.1 1.2-6.4L2.8 9.5l6.4-.8z"/></svg>';
+function segH(k,l,opts,v){return `<span class="lab" id="seg_${k}">${l}</span><div class="seg" role="group" aria-labelledby="seg_${k}"><input type="hidden" id="f_${k}" value="${esc(v||'')}">${opts.map(([o,t])=>`<button type="button" data-act="seg" data-f="${k}" data-v="${o}" aria-pressed="${v===o}">${t}</button>`).join('')}</div>`}
 function rateH(r){return `<span class="lab" id="rateL">My rating</span><div class="stars" role="radiogroup" aria-labelledby="rateL">${[1,2,3,4,5].map(i=>`<button type="button" class="star${i<=r?' on':''}" role="radio" aria-checked="${i===r}" aria-label="${i} star${i>1?'s':''}" data-act="rate" data-i="${i}">${STAR}</button>`).join('')}</div>`}
 function arrDay(it){const a=it.f&&it.f.arriveDay;return it.type==='move'&&okDate(a)&&okDate(it.day)&&a>it.day?a:''}
 function meta(it){
  const f=it.f||{},p=[];
  if(it.type==='move'){if(f.mode)p.push(f.mode);if(f.from||f.to)p.push((placeName(f.from)||'?')+' to '+(placeName(f.to)||'?'));if(f.arrive||arrDay(it))p.push('arrives '+(arrDay(it)?fmtShort(arrDay(it))+' ':'')+(f.arrive||''))}
- else if(it.type==='stay'){const n=+f.nights||0;if(it.day)p.push(n?'Check-in, '+plural(n,'night'):'Check-in');if(it.day&&f.booked&&f.pay)p.push(f.pay);else if(n)p.push(plural(n,'night'))}
+ else if(it.type==='stay'){const n=+f.nights||0;if(it.day)p.push(n?'Check-in, '+plural(n,'night'):'Check-in');if(it.day&&f.booked&&f.paid==='pre')p.push('Prepaid');else if(it.day&&f.booked&&f.paid==='due')p.push(['Pay '+(f.due||'at property'),f.cash?'cash only':''].filter(Boolean).join(', '));else if(n)p.push(plural(n,'night'))}
  else{if(f.area)p.push(f.area);if(f.hours)p.push(f.hours);const du=durTxt(it.time,f.ends);if(du)p.push(du)}
  
  const s=p.join(' · ');return s?s.charAt(0).toUpperCase()+s.slice(1):'';
@@ -440,7 +447,7 @@ function editor(){
   if(n&&S.tab==='plan'&&okDate(S.day)&&okDate(d.day)){const k=stayNights(d.day,S.day)+(S.day===d.day?0:0);if(S.day>=d.day&&S.day<f.depart)nt=`Night ${(S.day===d.day?0:k)+1}/${n}`;else if(S.day===f.depart)nt=`Check-out day · ${plural(n,'night')}`}
   h+=`<p class="nights">${esc(nt)}</p>`;
   h+=`<label for="f_address">Address</label><textarea class="grow" rows="1" id="f_address" placeholder="Street, town" autocomplete="off">${esc(f.address||'')}</textarea>`+linkH+`<label class="chk"><input type="checkbox" id="f_booked" ${f.booked?'checked':''}>Booked</label>`;
-  if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div><label for="f_pay">Payment</label><textarea class="grow" rows="1" id="f_pay" placeholder="Paid online, or pay at the property">${esc(f.pay||'')}</textarea><label for="f_cancel">Cancellation</label><textarea class="grow" rows="1" id="f_cancel" placeholder="Free cancellation until…">${esc(f.cancel||'')}</textarea>`;
+  if(f.booked)h+=`<div class="row2"><div><label for="f_ref">Booking ref</label><input id="f_ref" value="${esc(f.ref||'')}"></div><div><label for="f_via">Booked via</label><input id="f_via" value="${esc(f.via||'')}" placeholder="Booking.com"></div><div><label for="eTime">Check-in</label><input id="eTime" type="time" value="${esc(d.time||'')}"></div><div><label for="f_checkout">Check-out</label><input id="f_checkout" type="time" value="${esc(f.checkout||'')}"></div><div><label for="f_price">Price</label><input id="f_price" value="${esc(f.price||'')}"></div></div>${segH('paid','Payment',[['pre','Prepaid'],['due','Pay at property']],f.paid)}${f.paid==='due'?`<div class="row2" style="align-items:end"><div><label for="f_due">Amount to pay</label><input id="f_due" value="${esc(f.due||'')}" placeholder="USD 60"></div><div><label class="chk" style="margin:0;min-height:50px"><input type="checkbox" id="f_cash" ${f.cash?'checked':''}>Cash only</label></div></div>`:''}<label for="f_pay">Payment details</label><textarea class="grow" rows="1" id="f_pay">${esc(f.pay||'')}</textarea>${segH('cx','Cancellation',[['free','Free cancellation'],['non','Non-refundable']],f.cx)}${f.cx==='free'?`<label for="f_until">Free until</label><input id="f_until" value="${esc(f.until||'')}" placeholder="Date and time">`:''}<label for="f_cancel">Cancellation details</label><textarea class="grow" rows="1" id="f_cancel">${esc(f.cancel||'')}</textarea>`;
   h+=notesH+`</form></div>`;$('#sheet').innerHTML=h;return;
  }
  if(d.type==='move'){
@@ -515,10 +522,10 @@ function parsePaste(s){
  if(!title){const m=url.match(/\/place\/([^/@?]+)/);if(m){try{title=decodeURIComponent(m[1].replace(/\+/g,' '))}catch(e){title=m[1].replace(/\+/g,' ')}}}
  return {title:title||'Place from Google Maps',link:safeUrl(url)?url:''};
 }
-const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','payment','cancellation','done','rating','link','notes'];
+const COLS=['trip','trip_start','trip_end','date','time','type','name','from','to','mode','arrives','arrival_date','nights','checkout','area','hours','ends','departure','ticket_booked','booking_ref','booked_via','seat','price','payment_status','amount_to_pay','cash_only','payment','cancellation_status','free_until','cancellation','done','rating','link','notes'];
 const T2C={stay:'sleeping',move:'travel',eat:'eating',nature:'nature',sight:'sightseeing',event:'activity',shop:'shop',todo:'to do'};
 const C2T={sleeping:'stay',sleep:'stay',stay:'stay',accommodation:'stay',travel:'move',travelling:'move',transport:'move',move:'move',eating:'eat',eat:'eat',food:'eat',nature:'nature',sightseeing:'sight',sight:'sight',sights:'sight',activity:'event',event:'event',activities:'event',shop:'shop',shopping:'shop','to do':'todo',todo:'todo',task:'todo'};
-const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price',payment:'pay',cancellation:'cancel'};
+const FMAP={from:'from',to:'to',mode:'mode',arrives:'arrive',nights:'nights',checkout:'checkout',hours:'hours',ends:'ends',booking_ref:'ref',booked_via:'via',seat:'seat',price:'price',payment:'pay',cancellation:'cancel',amount_to_pay:'due',free_until:'until'};
 const cq=v=>{v=String(v??'');return /[",;\n\r]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
 function toCsv(list){
  const rows=[COLS.join(',')];
@@ -527,7 +534,7 @@ function toCsv(list){
   if(!its.length)rows.push(COLS.map(c=>c==='trip'?cq(t.name):c==='trip_start'?cq(t.start||''):c==='trip_end'?cq(t.end||''):'').join(','));
   for(const it of its){const f=it.f||{};
    const r={trip:t.name,trip_start:t.start||'',trip_end:t.end||'',date:it.day||'',time:it.time||'',type:T2C[it.type]||it.type,name:it.title||'',area:it.type==='stay'?(f.address||''):(f.area||''),ticket_booked:(it.type==='move'||it.type==='stay')?(f.booked?'yes':'no'):'',link:it.link||'',notes:it.notes||'',done:it.done?'yes':it.skipped?'skipped':'',rating:it.day&&+it.rating?String(it.rating):''};
-   for(const k in FMAP)r[k]=f[FMAP[k]]||'';r.arrival_date=arrDay(it);r.departure=it.type==='stay'?(f.depart||(okDate(it.day)&&+f.nights?addD(it.day,+f.nights):'')):'';
+   for(const k in FMAP)r[k]=f[FMAP[k]]||'';r.payment_status=f.paid==='pre'?'prepaid':f.paid==='due'?'pay at property':'';r.cash_only=f.cash?'yes':'';r.cancellation_status=f.cx==='free'?'free cancellation':f.cx==='non'?'non-refundable':'';r.arrival_date=arrDay(it);r.departure=it.type==='stay'?(f.depart||(okDate(it.day)&&+f.nights?addD(it.day,+f.nights):'')):'';
    rows.push(COLS.map(c=>cq(r[c])).join(','));}
  }
  return '\ufeff'+rows.join('\r\n')+'\r\n';
@@ -567,6 +574,7 @@ function importCsv(txt,into){
   if(type==='move'){const ad=normDate(o.arrival_date);if(ad&&day&&ad>day)f.arriveDay=ad}
   if(type==='stay'){const dp=normDate(o.departure);if(dp)f.depart=dp;else delete f.depart;if(day&&f.depart&&f.depart>day)f.nights=String(Math.round((pd(f.depart)-pd(day))/864e5));else if(day&&+f.nights)f.depart=addD(day,+f.nights)}
   if((type==='move'||type==='stay')&&/^(yes|y|true|1|ano|x)$/i.test(o.ticket_booked||''))f.booked='yes';
+  if(type==='stay'){const ps=(o.payment_status||'').toLowerCase(),cs=(o.cancellation_status||'').toLowerCase();if(/prepaid/.test(ps))f.paid='pre';else if(/pay/.test(ps))f.paid='due';if(/^(yes|y|true|1|ano|x)$/i.test(o.cash_only||''))f.cash='yes';if(/free/.test(cs))f.cx='free';else if(/non|refund/.test(cs))f.cx='non';guessStay(f)}
   g.items.push({id:nid(),type,day:day||null,time,title:o.name,f,link:o.link||'',notes:o.notes||'',comments:[],done:/^(yes|y|true|1|ano|x)$/i.test(o.done||''),skipped:/^skip/i.test(o.done||''),...(day&&/^[1-5]$/.test((o.rating||'').trim())?{rating:+o.rating.trim()}:{})});
  }
  let nItems=0,last=null;
@@ -685,6 +693,7 @@ document.addEventListener('click',e=>{
  if(a==='close'){closeEdit();return}
  if(a==='calpick'){collect();S.edit.pick=!S.edit.pick;editor();return}
  if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
+ if(a==='seg'&&S.edit){collect();S.edit.d.f[b.dataset.f]=b.dataset.v;editor();return}
  if(a==='iview'){S.iview=b.dataset.v;render();return}
  if(a==='ifold'){S.ifold=S.ifold||new Set();const k=b.dataset.s;S.ifold.has(k)?S.ifold.delete(k):S.ifold.add(k);render();return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
