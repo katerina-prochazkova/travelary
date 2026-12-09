@@ -130,6 +130,16 @@ textarea.grow{min-height:50px;height:50px;resize:none;overflow:hidden;line-heigh
 .btns .primary{flex:1}
 .tabs{position:sticky;bottom:0;background:#fff;display:flex;gap:6px;padding:8px 12px max(14px,env(safe-area-inset-bottom));border-top:2px solid var(--ink);z-index:2}
 .tab{flex:1;font-size:15px;font-weight:600;min-height:48px;background:#fff;border:0;border-radius:10px}
+.tab.ico{flex:none;width:56px;display:grid;place-items:center;padding:0}
+.cur{display:flex;align-items:center;gap:12px;border:2px solid #ededed;border-radius:14px;padding:6px 14px 6px 16px;min-height:64px;margin:0;font-weight:400}
+.cur:focus-within{border-color:#8f97a3}
+.cur.src{background:#F4F6F8}
+.cur .code{font-size:15px;font-weight:600;color:var(--sub);width:44px;flex:none}
+.cur input{flex:1;min-width:0;border:0;outline:0;font:inherit;font-size:28px;font-weight:600;text-align:right;color:var(--ink);background:none;padding:0;height:auto;min-height:0}
+.rate{display:flex;align-items:center;gap:10px;font-size:16px}
+.rate span{flex:none;width:74px;color:var(--sub);font-weight:600}
+.rate input{flex:1;min-width:0;text-align:right}
+.rate b{flex:none;width:40px;font-weight:600}
 .tab[aria-current=page]{background:var(--ink);color:#fff;font-weight:800}
 .scrim{position:fixed;inset:0;background:rgba(11,21,48,.5);display:flex;justify-content:center;align-items:flex-end;z-index:10}
 .sheet{background:#fff;width:100%;max-width:480px;max-height:94vh;overflow:auto;border-radius:18px 18px 0 0;padding:18px 18px max(24px,env(safe-area-inset-bottom))}
@@ -331,10 +341,10 @@ function render(){
  const ds=days(t);
  if(!ds.includes(S.day))S.day=ds.includes(today())?today():(ds[0]||null);
  let h='';
- if(S.tab==='plan')h=planView(t,ds);else if(S.tab==='ideas')h=ideasView(t,ds);else h=tripView(t,ds);
+ if(S.tab==='plan')h=planView(t,ds);else if(S.tab==='ideas')h=ideasView(t,ds);else if(S.tab==='money')h=moneyView(t);else h=tripView(t,ds);
  const ni=t.items.filter(i=>!i.day).length;
- h+=`<nav class="tabs" aria-label="Sections"><button class="tab" data-act="tab" data-tab="plan" ${S.tab==='plan'?'aria-current="page"':''}>Plan</button><button class="tab" data-act="tab" data-tab="ideas" ${S.tab==='ideas'?'aria-current="page"':''}>Ideas (${ni})</button><button class="tab" data-act="tab" data-tab="trip" ${S.tab==='trip'?'aria-current="page"':''}>${trips().length>1?'Trips':'Trip'}</button></nav>`;
- app.innerHTML=h;savePrefs();
+ h+=`<nav class="tabs" aria-label="Sections"><button class="tab" data-act="tab" data-tab="plan" ${S.tab==='plan'?'aria-current="page"':''}>Plan</button><button class="tab" data-act="tab" data-tab="ideas" ${S.tab==='ideas'?'aria-current="page"':''}>Ideas (${ni})</button><button class="tab" data-act="tab" data-tab="trip" ${S.tab==='trip'?'aria-current="page"':''}>${trips().length>1?'Trips':'Trip'}</button><button class="tab ico" data-act="tab" data-tab="money" aria-label="Money" title="Money" ${S.tab==='money'?'aria-current="page"':''}><svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h15M15.5 4.5 19 8l-3.5 3.5M20 16H5M8.5 12.5 5 16l3.5 3.5"/></svg></button></nav>`;
+ app.innerHTML=h;savePrefs();if(S.tab==='money')moneyCalc();
  const on=app.querySelector('.chip[aria-pressed=true]');if(on){const c=on.parentElement;c.scrollLeft=on.offsetLeft-c.offsetLeft-(c.clientWidth-on.offsetWidth)/2}
 }
 function planView(t,ds){
@@ -378,6 +388,33 @@ function fromCity(t,m){const d=m.day;const out=t.items.find(i=>i.type==='stay'&&
 function toCity(t,m){const d=arrDay(m)||m.day;const inn=t.items.find(i=>i.type==='stay'&&i.day===d&&stayCity(i));if(inn)return stayCity(inn);return placeCity(m.f.to)}
 function routeOf(its){const m=its.find(i=>i.type==='move'&&i.f&&(i.f.from||i.f.to));return m?' · '+(placeName(m.f.from)||'?')+' to '+(placeName(m.f.to)||'?'):''}
 function dayOptions(ds,sel,none){return (none?`<option value="">${none}</option>`:'')+ds.map(x=>`<option value="${x}" ${x===sel?'selected':''}>${esc(fmtDay(x))}</option>`).join('')}
+const LM='tripplanner.money';
+function moneyGet(){let m={};try{m=JSON.parse(localStorage.getItem(LM)||'{}')}catch(e){}return Object.assign({loc:'THB',CZK:'',THB:'',LAK:'',changed:''},m)}
+function moneySet(m){try{localStorage.setItem(LM,JSON.stringify(m))}catch(e){}}
+const mnum=s=>parseFloat(String(s||'').replace(/\s/g,'').replace(',','.'))||0;
+const mfmt=(v,c)=>{const d=(c==='CZK'||c==='LAK')?0:2;return v.toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/,/g,' ')};
+function mgroup(el){const v=el.value,pos=el.selectionStart??v.length;const before=v.slice(0,pos).replace(/[^\d.,]/g,'').length;
+ const s=v.replace(/[^\d.,]/g,'');const m=s.match(/^(\d*)([.,]\d*)?/);if(!m)return;const g=m[1].replace(/\B(?=(\d{3})+(?!\d))/g,' ')+(m[2]||'');
+ if(g===v)return;el.value=g;let k=0,p=0;while(p<g.length&&k<before){if(/[\d.,]/.test(g[p]))k++;p++}try{el.setSelectionRange(p,p)}catch(e){}}
+function moneyView(t){
+ const m=moneyGet();S.mon=S.mon||{src:'loc',val:''};
+ let h=header(t,'Money','')+`</div><main>`;
+ h+=`<div class="seg" role="group" aria-label="Local currency"><button data-act="mloc" data-v="THB" aria-pressed="${m.loc==='THB'}">Thai baht</button><button data-act="mloc" data-v="LAK" aria-pressed="${m.loc==='LAK'}">Lao kip</button></div>`;
+ h+=[['loc',m.loc],['USD','USD'],['CZK','CZK']].map(([k,c])=>`<label class="cur" data-c="${k}"><span class="code">${c}</span><input data-mc="${k}" inputmode="decimal" autocomplete="off" aria-label="${c} amount"></label>`).join('');
+ h+=`<button class="ghost" data-act="mclear">Clear</button>`;
+ h+=`<button class="isec" style="pointer-events:none"><span>My rates</span><small>${m.changed?'changed '+esc(fmtDay(m.changed)):''}</small></button>`;
+ h+=['CZK','THB','LAK'].map(c=>`<div class="rate"><span>1 USD =</span><input data-mr="${c}" inputmode="decimal" autocomplete="off" value="${esc(m[c])}" aria-label="US dollar in ${c}"><b>${c}</b></div>`).join('');
+ h+=`<p class="hint">Type the rate you got at the exchange office or ATM. The app keeps it until you change it.</p>`;
+ return h+`</main>`;
+}
+function moneyCalc(){
+ const m=moneyGet(),st=S.mon||{src:'loc',val:''},r={USD:1,CZK:mnum(m.CZK),THB:mnum(m.THB),LAK:mnum(m.LAK)},code=k=>k==='loc'?m.loc:k;
+ const v=mnum(st.val),from=r[code(st.src)],usd=from?v/from:0;
+ document.querySelectorAll('[data-mc]').forEach(i=>{const k=i.dataset.mc;i.closest('.cur').classList.toggle('src',k===st.src&&!!st.val);if(k===st.src){if(document.activeElement!==i)i.value=st.val;return}const to=r[code(k)];i.value=v&&usd&&to?mfmt(usd*to,code(k)):''});
+}
+document.addEventListener('input',e=>{const el=e.target;
+ if(el.dataset&&el.dataset.mc){mgroup(el);S.mon={src:el.dataset.mc,val:el.value};moneyCalc();return}
+ if(el.dataset&&el.dataset.mr){mgroup(el);const m=moneyGet();m[el.dataset.mr]=el.value;m.changed=today();moneySet(m);const s=document.querySelector('.isec small');if(s)s.textContent='changed '+fmtDay(m.changed);moneyCalc()}});
 function ideasView(t,ds){
  const ideas=t.items.filter(i=>!i.day);
  const out=t.items.filter(i=>i.day&&!ds.includes(i.day));
@@ -694,6 +731,8 @@ document.addEventListener('click',e=>{
  if(a==='calpick'){collect();S.edit.pick=!S.edit.pick;editor();return}
  if(a==='pickday'){collect();S.edit.d.day=b.dataset.day||null;S.edit.pick=false;saveDraft(t,S.edit.d.day?null:'Moved back to Ideas');return}
  if(a==='seg'&&S.edit){collect();S.edit.d.f[b.dataset.f]=b.dataset.v;editor();return}
+ if(a==='mloc'){const m=moneyGet();m.loc=b.dataset.v;moneySet(m);if(S.mon&&S.mon.src==='loc'){const u=document.querySelector('[data-mc=USD]');S.mon={src:'USD',val:u?u.value:''}}render();return}
+ if(a==='mclear'){S.mon={src:'loc',val:''};render();const i=document.querySelector('[data-mc=loc]');if(i)i.focus();return}
  if(a==='iview'){S.iview=b.dataset.v;render();return}
  if(a==='ifold'){S.ifold=S.ifold||new Set();const k=b.dataset.s;S.ifold.has(k)?S.ifold.delete(k):S.ifold.add(k);render();return}
  if(a==='type'){collect();S.edit.d.type=b.dataset.type;editor();return}
